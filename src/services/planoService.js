@@ -1,5 +1,12 @@
 import api from "./api";
 
+export async function listarServicosParaPlanos() {
+  const response = await api.get("/servicos", {
+    params: { apenas_ativos: false },
+  });
+  return response.data;
+}
+
 export async function listarPlanos() {
   const response = await api.get("/planos");
   return response.data;

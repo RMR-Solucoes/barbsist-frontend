@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
     listarPlanos,
+    listarServicosParaPlanos,
     criarPlano,
     atualizarPlano,
     inativarPlano,
@@ -11,6 +12,9 @@ import {
 
 export default function PlanosPage() {
   const [planos, setPlanos] = useState([]);
+  const [servicosDisponiveis, setServicosDisponiveis] = useState([]);
+  const [servicosCarregados, setServicosCarregados] = useState(false);
+  const [erroServicos, setErroServicos] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
   const [editandoId, setEditandoId] = useState(null);
@@ -25,12 +29,36 @@ export default function PlanosPage() {
     valor_cartao: "",
     max_parcelas_cartao: 1,
     quantidade_servicos: "",
+    servicos_ids: [],
     validade_dias: "30",
   });
 
   useEffect(() => {
     carregarPlanos();
+    carregarServicos();
   }, []);
+
+  async function carregarServicos() {
+    setServicosCarregados(false);
+    setErroServicos("");
+
+    try {
+      const resultado = await listarServicosParaPlanos();
+
+      if (!Array.isArray(resultado)) {
+        throw new Error("Formato inesperado na lista de servi?os.");
+      }
+
+      setServicosDisponiveis(resultado);
+      setServicosCarregados(true);
+    } catch (error) {
+      console.error("Erro ao carregar servi?os dos planos:", error);
+      setServicosDisponiveis([]);
+      setErroServicos(
+        "N?o foi poss?vel carregar os servi?os. O salvamento est? bloqueado."
+      );
+    }
+  }
 
   async function carregarPlanos() {
     try {
@@ -56,11 +84,19 @@ export default function PlanosPage() {
       valor_cartao: "",
       max_parcelas_cartao: 1,
       quantidade_servicos: "",
+    servicos_ids: [],
       validade_dias: "30",
     });
   }
 
   function editarPlano(plano) {
+    if (!Array.isArray(plano.servicos_ids)) {
+      setErro(
+        "A API n?o retornou os servi?os vinculados. Edi??o bloqueada."
+      );
+      return;
+    }
+
     setEditandoId(plano.id);
 
     setForm({
@@ -71,6 +107,7 @@ export default function PlanosPage() {
       valor_cartao: plano.valor_cartao ?? "",
       max_parcelas_cartao: plano.max_parcelas_cartao ?? 1,
       quantidade_servicos: plano.quantidade_servicos ?? "",
+      servicos_ids: [...plano.servicos_ids],
       validade_dias: plano.validade_dias ?? "30",
     });
 
@@ -137,6 +174,34 @@ export default function PlanosPage() {
       return;
     }
 
+    if (!servicosCarregados || erroServicos) {
+      setErro("Aguarde o carregamento dos servi?os antes de salvar.");
+      return;
+    }
+
+    if (
+      !Array.isArray(form.servicos_ids) ||
+      form.servicos_ids.length === 0
+    ) {
+      setErro("Selecione pelo menos um servi?o coberto pelo plano.");
+      return;
+    }
+
+    const disponiveis = new Set(
+      servicosDisponiveis.map((servico) => Number(servico.id))
+    );
+
+    if (
+      form.servicos_ids.some(
+        (id) => !disponiveis.has(Number(id))
+      )
+    ) {
+      setErro(
+        "Um servi?o vinculado n?o foi localizado. Atualiza??o bloqueada."
+      );
+      return;
+    }
+
     try {
       const dadosPlano = {
         nome: form.nome.trim().toUpperCase(),
@@ -150,6 +215,7 @@ export default function PlanosPage() {
           : null,
         max_parcelas_cartao: Number(form.max_parcelas_cartao || 1),
         quantidade_servicos: Number(form.quantidade_servicos),
+        servicos_ids: [...new Set(form.servicos_ids.map(Number))],
         validade_dias: Number(form.validade_dias),
         ativo: true,
       };
@@ -348,6 +414,76 @@ export default function PlanosPage() {
             style={campo}
           />
 
+          <div
+            style={{
+              border: "1px solid #d1d5db",
+              borderRadius: "8px",
+              padding: "15px",
+              marginBottom: "15px",
+            }}
+          >
+            <strong>Servi?os cobertos pelo plano</strong>
+
+            <p style={{ color: "#6b7280", fontSize: "13px" }}>
+              Selecione quais servi?os podem consumir as utiliza??es
+              desta assinatura.
+            </p>
+
+            {erroServicos && (
+              <p style={{ color: "#b91c1c" }}>{erroServicos}</p>
+            )}
+
+            {!servicosCarregados && !erroServicos && (
+              <p>Carregando servi?os...</p>
+            )}
+
+            {servicosCarregados &&
+              servicosDisponiveis.length === 0 && (
+                <p>Nenhum servi?o cadastrado.</p>
+              )}
+
+            {servicosCarregados &&
+              servicosDisponiveis.map((servico) => {
+                const id = Number(servico.id);
+                const marcado = form.servicos_ids.includes(id);
+                const inativo = servico.ativo === false;
+
+                return (
+                  <label
+                    key={id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "9px",
+                      marginBottom: "9px",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={marcado}
+                      disabled={inativo && !marcado}
+                      onChange={(e) => {
+                        const selecionado = e.target.checked;
+
+                        setForm((anterior) => ({
+                          ...anterior,
+                          servicos_ids: selecionado
+                            ? [...new Set([...anterior.servicos_ids, id])]
+                            : anterior.servicos_ids.filter(
+                                (valor) => valor !== id
+                              ),
+                        }));
+                      }}
+                    />
+                    <span>
+                      {servico.nome}
+                      {inativo ? " (inativo)" : ""}
+                    </span>
+                  </label>
+                );
+              })}
+          </div>
+
           <label>Validade do plano em dias</label>
           <input
             type="number"
@@ -361,7 +497,11 @@ export default function PlanosPage() {
           />
 
           <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-            <button type="submit" style={botaoPrincipal}>
+            <button
+              type="submit"
+              style={botaoPrincipal}
+              disabled={!servicosCarregados || Boolean(erroServicos)}
+            >
               {editandoId ? "Atualizar Plano" : "Salvar Plano"}
             </button>
 
