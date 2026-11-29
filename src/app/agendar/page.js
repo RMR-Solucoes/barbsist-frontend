@@ -678,7 +678,7 @@ async function consultarAgendamento() {
     setConsultando(false);
   }
 }
-async function buscarAgendamentosParaCancelar() {
+async function buscarAgendamentosParaCancelar({ aposCancelamento = false } = {}) {
   if (!telefoneCancelamento.trim()) {
     setErro("Informe o telefone.");
     return;
@@ -687,7 +687,9 @@ async function buscarAgendamentosParaCancelar() {
   try {
     setCancelando(true);
     setErro("");
-    setResultadoCancelamento(null);
+    if (!aposCancelamento) {
+      setResultadoCancelamento(null);
+    }
 
     const resultado =
       await consultarAgendamentoOnline(
@@ -698,6 +700,16 @@ async function buscarAgendamentosParaCancelar() {
 
     setResultadoCancelamento(resultado);
   } catch (error) {
+    if (aposCancelamento) {
+      if (error?.response?.status === 404) {
+        setResultadoCancelamento((atual) => ({
+          ...(atual || {}),
+          agendamentos: [],
+        }));
+        return;
+      }
+      throw error;
+    }
     // A68-D40: 404 significa que nao ha agendamentos
     // ativos para exibir. Preservar a mensagem de
     // cancelamento concluido, quando houver.
@@ -754,7 +766,24 @@ async function cancelarAgendamento(agendamento) {
       "Agendamento cancelado com sucesso."
     );
 
-    await buscarAgendamentosParaCancelar();
+    setResultadoCancelamento((atual) => {
+      if (!atual) return atual;
+      return {
+        ...atual,
+        agendamentos: (atual.agendamentos || []).filter(
+          (item) => item.id !== agendamento.id
+        ),
+      };
+    });
+
+    try {
+      await buscarAgendamentosParaCancelar({ aposCancelamento: true });
+    } catch (erroAtualizacao) {
+      console.error(erroAtualizacao);
+      setMensagem(
+        "Agendamento cancelado com sucesso. Nao foi possivel atualizar a lista; consulte novamente."
+      );
+    }
   } catch (error) {
     console.error(error);
 
