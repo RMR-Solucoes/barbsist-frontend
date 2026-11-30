@@ -318,10 +318,10 @@ function calcularPercentualUsos(cliente) {
   );
 
   const restantes = Number(
-    cliente.usos_disponiveis || 0
+    cliente.creditos_livres
   );
 
-  if (total <= 0) return 0;
+  if (total <= 0 || restantes == null) return null;
 
   return Math.min(
     100,
@@ -798,7 +798,7 @@ function calcularPercentualUsos(cliente) {
                         }}
                       >
                         <strong>
-                          {cliente.usos_disponiveis ?? 0}
+                          {cliente.creditos_livres ?? "?"}
                           {" / "}
                           {
                             cliente
@@ -806,7 +806,13 @@ function calcularPercentualUsos(cliente) {
                             0
                           }
                         </strong>
+                        {cliente.creditos_reservados != null && (
+                          <div style={{ fontSize: "12px", marginTop: "4px" }}>
+                            {cliente.creditos_reservados} reservado(s)
+                          </div>
+                        )}
 
+                        {percentualUsos != null && (
                         <div style={barraUsosFundo}>
                           <div
                             style={{
@@ -815,6 +821,7 @@ function calcularPercentualUsos(cliente) {
                             }}
                           />
                         </div>
+                        )}
                       </div>
                     ) : (
                       "-"

@@ -376,7 +376,7 @@ export default function Inicio() {
             {assinatura ? (
               <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <div><p className="text-slate-500">Valor mensal</p><p className="font-semibold">{dinheiro.format(assinatura.valor_mensal || 0)}</p></div>
-                <div><p className="text-slate-500">Usos disponíveis</p><p className="font-semibold">{assinatura.usos_disponiveis}</p></div>
+                <div><p className="text-slate-500">Créditos livres</p><p className="font-semibold">{assinatura.creditos_livres ?? "Indisponível"}</p><p className="mt-1 text-xs text-slate-500">Reservados: {assinatura.creditos_reservados ?? "—"}</p></div>
                 <div><p className="text-slate-500">Próximo vencimento</p><p className="font-semibold">{dataBr(assinatura.data_proximo_vencimento)}</p></div>
                 <div><p className="text-slate-500">Vigência atual</p><p className="font-semibold">até {dataBr(assinatura.data_fim)}</p></div>
               </div>
