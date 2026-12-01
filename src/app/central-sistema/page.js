@@ -16,7 +16,7 @@ const itens = [
   },
   {
     titulo: "Minha Conta",
-    descricao: "Consulte e atualize seus dados pessoais e informa??es da conta.",
+    descricao: "Consulte e atualize seus dados pessoais e informa\u00e7\u00f5es da conta.",
     href: "/minha-conta",
     cor: "#7c3aed",
     fundo: "#f5f3ff",
@@ -25,7 +25,7 @@ const itens = [
   },
   {
     titulo: "Minha Assinatura BarbSist",
-    descricao: "Consulte seu plano BarbSist, situa??o da assinatura e vencimento.",
+    descricao: "Consulte seu plano BarbSist, situa\u00e7\u00e3o da assinatura e vencimento.",
     href: "/minha-assinatura",
     cor: "#15803d",
     fundo: "#f0fdf4",

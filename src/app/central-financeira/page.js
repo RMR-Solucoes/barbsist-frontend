@@ -7,7 +7,7 @@ import styles from "./page.module.css";
 const cadastros = [
   {
     titulo: "Financeiro",
-    descricao: "Consulte receitas, despesas e relat?rios para acompanhar a sa?de financeira.",
+    descricao: "Consulte receitas, despesas e relat\u00f3rios para acompanhar a sa\u00fade financeira.",
     icone: "financeIcon",
     href: "/financeiro",
     cor: "#2563eb",
@@ -16,7 +16,7 @@ const cadastros = [
   },
   {
     titulo: "Caixa",
-    descricao: "Acompanhe entradas, sa?das, movimenta??es e fechamentos do caixa.",
+    descricao: "Acompanhe entradas, sa\u00eddas, movimenta\u00e7\u00f5es e fechamentos do caixa.",
     icone: "cashIcon",
     href: "/caixa",
     cor: "#15803d",
@@ -25,7 +25,7 @@ const cadastros = [
   },
   {
     titulo: "Comiss\u00f5es",
-    descricao: "Consulte comiss?es, valores calculados e repasses aos profissionais.",
+    descricao: "Consulte comiss\u00f5es, valores calculados e repasses aos profissionais.",
     icone: "users",
     href: "/comissoes",
     cor: "#7c3aed",
@@ -34,7 +34,7 @@ const cadastros = [
   },
   {
     titulo: "Mercado Pago",
-    descricao: "Gerencie a integra??o de pagamentos e consulte transa??es.",
+    descricao: "Gerencie a integra\u00e7\u00e3o de pagamentos e consulte transa\u00e7\u00f5es.",
     icone: "credit",
     href: "/mercado-pago",
     cor: "#d97706",
