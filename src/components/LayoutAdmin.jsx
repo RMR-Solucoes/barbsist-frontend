@@ -8,6 +8,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { salvarToken } from "@/services/authStorage";
 import { sairContextoBarbearia } from "@/services/adminPlataformaService";
 import SinoNotificacoes from "./SinoNotificacoes";
+import AtalhosFinanceiros from "./AtalhosFinanceiros";
+import AtalhosSistema from "./AtalhosSistema";
+import AtalhosCadastros from "./AtalhosCadastros";
+import HeaderBarbearia from "./HeaderBarbearia";
 import styles from "./LayoutAdmin.module.css";
 
 export default function LayoutAdmin({ children }) {
@@ -31,18 +35,9 @@ export default function LayoutAdmin({ children }) {
     ehSuperadmin &&
     usuario?.contexto_barbearia_id != null;
 
-  const rotasCadastros = ["/clientes", "/barbeiro", "/servicos", "/planos", "/assinaturas", "/usuarios", "/estilos"];
-  const estaNaAreaCadastros = rotasCadastros.some(
-    (rota) => pathname === rota || pathname.startsWith(`${rota}/`)
-  );
-  const [cadastrosAbertos, setCadastrosAbertos] = useState(
-    estaNaAreaCadastros
-  );
-
   useEffect(() => {
     setMenuAberto(false);
-    if (estaNaAreaCadastros) setCadastrosAbertos(true);
-  }, [pathname, estaNaAreaCadastros]);
+  }, [pathname]);
 
   useEffect(() => {
     if (!usuario || !ehBarbeiro) return;
@@ -104,44 +99,7 @@ export default function LayoutAdmin({ children }) {
     }
   }
 
-  const menuGroups = [
-    {
-      titulo: "📅 OPERAÇÃO",
-      background: "#1e293b",
-      items: [
-        { label: "📅 Agenda", href: "/agenda" },
-        
-      ],
-    },
-    {
-      titulo: "🧾 ATENDIMENTO",
-      background: "#312e81",
-      items: [
-        { label: "🧾 Comandas", href: "/comandas" },
-        { label: "📦 Produtos", href: "/produtos" },
-      ],
-    },
-    {
-      titulo: "💰 FINANCEIRO",
-      background: "#14532d",
-      items: [
-        { label: "💵 Financeiro", href: "/financeiro" },
-        { label: "💰 Caixa", href: "/caixa" },
-        { label: "🏆 Comissões", href: "/comissoes" },
-        { label: "💳 Mercado Pago", href: "/mercado-pago" },
-      ],
-    },
-  ];
 
-  const menuCadastros = [
-    { label: "👥 Clientes", href: "/clientes" },
-    { label: "✂️ Barbeiros", href: "/barbeiro" },
-    { label: "🧰 Serviços", href: "/servicos" },
-    { label: "💳 Planos", href: "/planos" },
-    { label: "🪪 Assinaturas", href: "/assinaturas" },
-    { label: "👤 Usuários", href: "/usuarios" },
-    { label: "🎨 Estilos", href: "/estilos" },
-  ];
 
   function itemEstaAtivo(href) {
     if (href === "/dashboard") return pathname === "/dashboard";
@@ -259,89 +217,59 @@ export default function LayoutAdmin({ children }) {
             <>
               <Link
                 href="/dashboard"
-                className={classesLink(
-                  styles.dashboardLink,
-                  "/"
-                )}
+                className={`${classesLink(styles.dashboardLink, "/dashboard")} ${styles.navDashboard}`}
               >
                 📊 Dashboard
               </Link>
 
-              {menuGroups.map((grupo) => (
-                <div
-                  key={grupo.titulo}
-                  className={styles.menuGroup}
-                  style={{ background: grupo.background }}
-                >
+              <Link
+                href="/cadastros"
+                className={`${classesLink(styles.dashboardLink, "/cadastros")} ${styles.navCadastros}`}
+              >
+                Cadastros
+              </Link>
+
+              <Link
+                href="/central-financeira"
+                className={`${classesLink(styles.dashboardLink, "/central-financeira")} ${styles.navFinanceiro}`}
+              >
+                Financeiro
+              </Link>
+
+              <Link
+                href="/central-sistema"
+                className={`${classesLink(styles.dashboardLink, "/central-sistema")} ${styles.navSistema}`}
+              >
+                Sistema
+              </Link>
+
+
+              <Link
+                href="/agenda"
+                className={`${classesLink(
+                  styles.dashboardLink,
+                  "/agenda"
+                )} ${styles.navAgenda}`}
+              >
+                Agenda
+              </Link>
+
+              <Link
+                href="/comandas"
+                className={`${classesLink(
+                  styles.dashboardLink,
+                  "/comandas"
+                )} ${styles.navComandas}`}
+              >
+                Comandas
+              </Link>
+
+
+              {superadminContextual && (
+                <div className={styles.systemGroup}>
                   <div className={styles.groupTitle}>
-                    {grupo.titulo}
+                    ADMINISTRACAO
                   </div>
-
-                  {grupo.items.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={classesLink(
-                        styles.menuLink,
-                        item.href
-                      )}
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              ))}
-
-              <div className={styles.systemGroup}>
-                <div className={styles.groupTitle}>
-                  ⚙️ SISTEMA
-                </div>
-
-                <Link
-                  href="/configuracoes"
-                  className={classesLink(
-                    styles.menuLink,
-                    "/configuracoes"
-                  )}
-                >
-                  ⚙️ Configurações
-                </Link>
-
-                {String(usuario?.perfil || "").toLowerCase() ===
-                  "barbeiro" && (
-                  <Link
-                    href="/meu-trabalho"
-                    className={classesLink(
-                      styles.menuLink,
-                      "/meu-trabalho"
-                    )}
-                  >
-                    💼 Meu Trabalho
-                  </Link>
-                )}
-
-                <Link
-                  href="/minha-conta"
-                  className={classesLink(
-                    styles.menuLink,
-                    "/minha-conta"
-                  )}
-                >
-                  &#128274; Minha Conta
-                </Link>
-
-                <Link
-                  href="/minha-assinatura"
-                  className={classesLink(
-                    styles.menuLink,
-                    "/minha-assinatura"
-                  )}
-                >
-                  💳 Minha Assinatura BarbSist
-                </Link>
-
-                {String(usuario?.perfil || "").toLowerCase() ===
-                  "superadmin" && (
                   <Link
                     href="/admin-plataforma"
                     className={classesLink(
@@ -351,41 +279,8 @@ export default function LayoutAdmin({ children }) {
                   >
                     Admin Plataforma
                   </Link>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCadastrosAbertos((aberto) => !aberto)
-                  }
-                  className={`${styles.cadastroButton} ${
-                    estaNaAreaCadastros ? styles.active : ""
-                  }`}
-                  aria-expanded={cadastrosAbertos}
-                >
-                  <span>📁 Cadastros</span>
-                  <span aria-hidden="true">
-                    {cadastrosAbertos ? "▲" : "▼"}
-                  </span>
-                </button>
-
-                {cadastrosAbertos && (
-                  <div className={styles.submenu}>
-                    {menuCadastros.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={classesLink(
-                          styles.submenuLink,
-                          item.href
-                        )}
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
             </>
           )}
         </nav>
@@ -425,7 +320,21 @@ export default function LayoutAdmin({ children }) {
       </aside>
 
       <main className={styles.main}>
-        <SinoNotificacoes usuario={usuario} />
+        {!superadminGlobal && !ehBarbeiro && (
+          <HeaderBarbearia usuario={usuario} pathname={pathname} />
+        )}
+        <div className={styles.controlesCabecalho}>
+          <SinoNotificacoes usuario={usuario} />
+          {pathname === "/dashboard" && (
+            <div
+              id="barbsist-dashboard-graficos-slot"
+              className={styles.espacoGraficos}
+            />
+          )}
+        </div>
+        {!superadminGlobal && !ehBarbeiro && <AtalhosFinanceiros pathname={pathname} />}
+        {!superadminGlobal && !ehBarbeiro && <AtalhosSistema pathname={pathname} />}
+        {!superadminGlobal && !ehBarbeiro && <AtalhosCadastros pathname={pathname} />}
         {children}
         <footer className={styles.footer}>
           Desenvolvido por <strong>RMR Soluções de Sistemas</strong>

@@ -250,3 +250,92 @@
     padding: 16px 12px 72px;
   }
 }
+
+
+/* LOCAL-MENU-01: atalhos principais */
+.navDashboard,
+.navCadastros,
+.navFinanceiro,
+.navSistema,
+.navAgenda,
+.navComandas {
+  justify-content: flex-start;
+  gap: 12px;
+  padding-left: 22px;
+  color: #ffffff;
+  font-weight: 700;
+  border: 1px solid rgba(255,255,255,.10);
+  transition: filter .15s ease, transform .15s ease;
+}
+
+.navDashboard { background: #334155 !important; }
+.navCadastros { background: #1d4ed8 !important; }
+.navFinanceiro { background: #166534 !important; }
+.navSistema { background: #6d28d9 !important; }
+.navAgenda { background: #0e7490 !important; }
+.navComandas { background: #4338ca !important; }
+
+.navDashboard:hover,
+.navCadastros:hover,
+.navFinanceiro:hover,
+.navSistema:hover,
+.navAgenda:hover,
+.navComandas:hover {
+  filter: brightness(1.16);
+}
+
+.navDashboard.active,
+.navCadastros.active,
+.navFinanceiro.active,
+.navSistema.active,
+.navAgenda.active,
+.navComandas.active {
+  box-shadow: inset 5px 0 0 #ffffff,
+              0 0 0 2px rgba(255,255,255,.18);
+}
+
+.navDashboard:focus-visible,
+.navCadastros:focus-visible,
+.navFinanceiro:focus-visible,
+.navSistema:focus-visible,
+.navAgenda:focus-visible,
+.navComandas:focus-visible {
+  outline: 3px solid #bfdbfe;
+  outline-offset: 2px;
+}
+
+/* LOCAL-HEADER-06: controles abaixo da capa */
+.controlesCabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 0;
+}
+
+.controlesCabecalho > :first-child {
+  margin-bottom: 0;
+  min-height: 0;
+  flex: 0 1 auto;
+}
+
+.espacoGraficos {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1 1 auto;
+}
+
+@media (max-width: 700px) {
+  .controlesCabecalho {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .espacoGraficos {
+    justify-content: flex-start;
+  }
+}

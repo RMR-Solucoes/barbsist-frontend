@@ -187,3 +187,52 @@
   font-size: 11px;
   text-align: right;
 }
+
+
+/* BARBSIST-REFINAMENTO-02-R1 */
+
+.faixa {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    min-height: 40px;
+    margin: 0;
+}
+
+.container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.controlesSom {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: none;
+    margin-top: 0;
+}
+
+.controleSom {
+    min-height: 38px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.somAviso {
+    text-align: left;
+}
+
+@media (max-width: 640px) {
+    .container,
+    .controlesSom {
+        gap: 6px;
+    }
+}

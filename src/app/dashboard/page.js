@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 import styles from "../dashboard.module.css";
 import { buscarDashboard } from "@/services/dashboardService";
@@ -18,6 +19,7 @@ export default function Home() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [graficosAbertos, setGraficosAbertos] = useState(false);
+  const [destinoGraficos, setDestinoGraficos] = useState(null);
 
   const carregarResumo = useCallback(async () => {
     setCarregando(true);
@@ -46,6 +48,12 @@ export default function Home() {
     carregarResumo();
   }, [carregarResumo]);
 
+  useEffect(() => {
+    setDestinoGraficos(
+      document.getElementById("barbsist-dashboard-graficos-slot")
+    );
+  }, []);
+
   const atendimentos = dados?.atendimentos || {};
   const indicadores = dados?.indicadores || {};
   const estoque = dados?.estoque || {};
@@ -62,7 +70,12 @@ export default function Home() {
           </p>
         </div>
 
-        <button
+      </header>
+
+      {destinoGraficos &&
+        createPortal(
+          (
+            <button
           type="button"
           className={styles.botaoGraficos}
           onClick={() => setGraficosAbertos(true)}
@@ -71,7 +84,10 @@ export default function Home() {
           <span aria-hidden="true">📊</span>
           Ver gráficos e análises
         </button>
-      </header>
+          ),
+          destinoGraficos
+        )}
+
 
       {carregando && <div className={styles.status}>Carregando indicadores...</div>}
 
