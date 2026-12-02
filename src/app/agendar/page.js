@@ -802,34 +802,31 @@ async function cancelarAgendamento(agendamento) {
 }
 
   function abrirWhatsApp() {
-  if (!agendamentoConfirmado) return;
+    if (!agendamentoConfirmado) return;
 
-  const mensagemWhatsapp = [
-    `Olá ${agendamentoConfirmado.cliente}!`,
-    "",
-    "Seu agendamento foi confirmado com sucesso.",
-    "",
-    `Serviço: ${agendamentoConfirmado.servico}`,
-    `Barbeiro: ${agendamentoConfirmado.barbeiro}`,
-    `Data: ${formatarData(agendamentoConfirmado.data)}`,
-    `Horário: ${agendamentoConfirmado.horario}`,
-    `Protocolo: ${agendamentoConfirmado.protocolo}`,
-    "",
-    "Obrigado pela preferência.",
-  ].join("\n");
+    const mensagemWhatsapp = [
+      "Ol\u00e1! Realizei um agendamento na barbearia e gostaria de entrar em contato.",
+      "",
+      `Cliente: ${agendamentoConfirmado.cliente}`,
+      `Servi\u00e7o: ${agendamentoConfirmado.servico}`,
+      `Barbeiro: ${agendamentoConfirmado.barbeiro}`,
+      `Data: ${formatarData(agendamentoConfirmado.data)}`,
+      `Hor\u00e1rio: ${agendamentoConfirmado.horario}`,
+      `Protocolo: ${agendamentoConfirmado.protocolo}`,
+      "",
+      "Obrigado!"
+    ].join("\n");
 
-  const telefoneBarbearia = numeroWhatsAppBrasil(
-    barbearia?.telefone_whatsapp
-  );
+    const telefoneBarbearia = numeroWhatsAppBrasil(
+      barbearia?.telefone_whatsapp
+    );
 
-  const url = telefoneBarbearia
-    ? `https://wa.me/${telefoneBarbearia}?text=${encodeURIComponent(
-        mensagemWhatsapp
-      )}`
-    : `https://wa.me/?text=${encodeURIComponent(mensagemWhatsapp)}`;
+    const url = telefoneBarbearia
+      ? `https://wa.me/${telefoneBarbearia}?text=${encodeURIComponent(mensagemWhatsapp)}`
+      : `https://wa.me/?text=${encodeURIComponent(mensagemWhatsapp)}`;
 
-  window.open(url, "_blank", "noopener,noreferrer");
-}
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
 
   function montarObservacoesCliente() {
   const partes = [

@@ -1,4 +1,5 @@
 "use client";
+import { numeroWhatsAppBrasil } from "../../utils/telefoneBrasil";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -1080,23 +1081,27 @@ function ResumoLinha({ titulo, valor }) {
 }
 
 function abrirWhatsAppAgendamento(agendamento) {
-  const mensagem = `
-Olá! Meu agendamento foi confirmado:
+  const mensagem = [
+    "Ol\u00e1! Realizei um agendamento na barbearia e gostaria de entrar em contato.",
+    "",
+    `Cliente: ${agendamento.cliente}`,
+    `Servi\u00e7o: ${agendamento.servico}`,
+    `Barbeiro: ${agendamento.barbeiro}`,
+    `Data: ${formatarData(agendamento.data)}`,
+    `Hor\u00e1rio: ${agendamento.horario}`,
+    "",
+    "Obrigado!"
+  ].join("\n");
 
-Cliente: ${agendamento.cliente}
-Serviço: ${agendamento.servico}
-Barbeiro: ${agendamento.barbeiro}
-Data: ${formatarData(agendamento.data)}
-Horário: ${agendamento.horario}
-`.trim();
-
-  const telefone = agendamento.telefone_whatsapp || "";
+  const telefone = numeroWhatsAppBrasil(
+    agendamento.telefone_whatsapp
+  );
 
   const url = telefone
     ? `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`
     : `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
 
-  window.open(url, "_blank");
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 function formatarMoeda(valor) {
