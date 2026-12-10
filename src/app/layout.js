@@ -15,6 +15,11 @@ const geistMono = Geist_Mono({
 
 export const metadata = {
   metadataBase: new URL("https://www.barbsist.com.br"),
+  verification: {
+    other: {
+      "facebook-domain-verification": "kmjzio5qj3197upjh662jk3gwat77i",
+    },
+  },
   title: {
     default: "BarbSist | Sistema de Gestão e Agenda para Barbearias",
     template: "%s | BarbSist",
