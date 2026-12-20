@@ -1,0 +1,14 @@
+import api from "./api";
+export async function consultar(perfil, mes, offset, signal) {
+  const proprio = perfil === "barbeiro";
+  if (!proprio && !["admin","gerente"].includes(perfil)) throw Error();
+  if (mes && !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(mes)) throw Error();
+  if (!Number.isSafeInteger(offset) || offset < 0) throw Error();
+  const params = { limit: 21, offset };
+  if (mes) params.competencia = mes + "-01";
+  const {data} = await api.get("/comissoes-v2/" + (proprio ? "minhas" : "lancamentos"), {params,signal});
+  const valor = x => typeof x === "string" && /^-?\d+(\.\d+)?$/.test(x) && Number.isFinite(Number(x));
+  if (data?.inclui_legado !== false || !valor(data.total_liquido) ||
+      !Array.isArray(data.lancamentos) || data.lancamentos.some(r => !r?.id || !valor(r.valor_comissao))) throw Error();
+  return {...data, temProxima:data.lancamentos.length > 20};
+}

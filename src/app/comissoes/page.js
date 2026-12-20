@@ -1,5 +1,6 @@
 "use client";
 
+import ExtratoV2 from "@/components/ExtratoV2";
 import { useEffect, useMemo, useState } from "react";
 import { listarComissoes } from "@/services/comissaoService";
 import { listarBarbeiros } from "@/services/barbeiroService";
@@ -119,6 +120,7 @@ export default function ComissoesPage() {
   return (
     <main style={{ padding: "30px", background: "#f9fafb", minHeight: "100vh" }}>
       <h1>Comissões</h1>
+      <ExtratoV2 />
 
       <p style={{ color: "#4b5563", marginBottom: "25px" }}>
         Controle de comissões geradas a partir das comandas fechadas.

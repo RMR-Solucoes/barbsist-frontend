@@ -1,5 +1,6 @@
 "use client";
 
+import ExtratoV2 from "@/components/ExtratoV2";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -292,6 +293,7 @@ export default function MeuTrabalhoPage() {
           {carregando ? "Atualizando..." : "Atualizar"}
         </button>
       </header>
+      <ExtratoV2 individual />
 
       {avisos.length > 0 && (
         <section className={styles.aviso}>
