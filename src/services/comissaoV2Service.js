@@ -7,8 +7,19 @@ export async function consultar(perfil, mes, offset, signal) {
   const params = { limit: 21, offset };
   if (mes) params.competencia = mes + "-01";
   const {data} = await api.get("/comissoes-v2/" + (proprio ? "minhas" : "lancamentos"), {params,signal});
+  validar(data);
+  return {...data, temProxima:data.lancamentos.length > 20};
+}
+
+const base="/comissoes-v2";
+export const estadoV2=async()=> (await api.get(base+"/estado")).data;
+export async function lancamentosV2(params, proprio) {
+  const {data}=await api.get(base+(proprio?"/minhas":"/lancamentos"),{params});
+  return validar(data);
+}
+function validar(data){
   const valor = x => typeof x === "string" && /^-?\d+(\.\d+)?$/.test(x) && Number.isFinite(Number(x));
   if (data?.inclui_legado !== false || !valor(data.total_liquido) ||
       !Array.isArray(data.lancamentos) || data.lancamentos.some(r => !r?.id || !valor(r.valor_comissao))) throw Error();
-  return {...data, temProxima:data.lancamentos.length > 20};
+  return data;
 }

@@ -1,6 +1,11 @@
 "use client";
 
+
+
+
 import { useEffect, useMemo, useState } from "react";
+import t from "@/components/BarbSistTabelas.module.css";
+import visual from "./comandasVisual.module.css";
 import { CardPayment, initMercadoPago } from "@mercadopago/sdk-react";
 
 import {
@@ -45,6 +50,10 @@ export default function ComandasPage() {
     perfilUsuario === "barbeiro";
 
   const [comandas, setComandas] = useState([]);
+  const [mostrarHistorico, setMostrarHistorico] = useState(false);
+  const [buscaComandas, setBuscaComandas] = useState("");
+  const [buscaHistorico, setBuscaHistorico] = useState("");
+  const [filtroHistorico, setFiltroHistorico] = useState("todas");
   const [servicos, setServicos] = useState([]);
   const [produtos, setProdutos] = useState([]);
   const [clientes, setClientes] = useState([]);
@@ -266,10 +275,11 @@ export default function ComandasPage() {
       );
 
       await carregarComandas();
-      await selecionarComanda(novaComanda.id);
+      setMostrarHistorico(false);
+      await abrirPainelComanda(novaComanda.id);
 
       setMensagem(
-        `Comanda #${novaComanda.id} aberta com sucesso.`
+        `Comanda ${novaComanda.id} aberta com sucesso.`
       );
     } catch (error) {
       console.error(error);
@@ -345,6 +355,7 @@ export default function ComandasPage() {
         id,
         false
       );
+      return true;
     } catch (error) {
       console.error(error);
 
@@ -354,9 +365,32 @@ export default function ComandasPage() {
           "Erro ao buscar detalhes da comanda."
         )
       );
+      return false;
     }
   }
 
+  async function abrirPainelComanda(id) {
+    if (await selecionarComanda(id)) {
+      requestAnimationFrame(() => {
+        document.getElementById("operacao-comanda")?.scrollIntoView({ block: "start" });
+      });
+    }
+  }
+
+  function correspondeBusca(comanda, busca) {
+    const termo = busca.trim().replace(/^#/, "").toLocaleLowerCase("pt-BR");
+    if (!termo) return true;
+    return [
+      comanda.id,
+      `Comanda ${comanda.id}`,
+      comanda.cliente_nome || "Cliente avulso",
+      comanda.barbeiro_nome || "Sem barbeiro",
+    ].some((valor) => String(valor).toLocaleLowerCase("pt-BR").includes(termo));
+  }
+
+  function rotuloStatus(status) {
+    return { aberta: "Aberta", fechada: "Fechada", cancelada: "Cancelada" }[status] || status || "Não informado";
+  }
 
   async function atualizarComandaSelecionada(
     comandaId = comandaSelecionada?.id
@@ -1074,6 +1108,15 @@ export default function ComandasPage() {
   }, [comandas]);
 
 
+  const abertas = comandas.filter((comanda) => comanda.status === "aberta");
+  const historico = comandas.filter((comanda) => comanda.status !== "aberta");
+  const canceladas = historico.filter((comanda) => comanda.status === "cancelada").length;
+  const abertasVisiveis = abertas.filter((comanda) => correspondeBusca(comanda, buscaComandas));
+  const historicoVisivel = historico.filter((comanda) =>
+    (filtroHistorico === "todas" || comanda.status === filtroHistorico) &&
+    correspondeBusca(comanda, buscaHistorico)
+  );
+
   const inputStyle = {
     width: "100%",
     padding: "10px",
@@ -1112,14 +1155,8 @@ export default function ComandasPage() {
 
 
   return (
-    <main
-      style={{
-        padding: "30px",
-        background: "#f9fafb",
-        minHeight: "100vh",
-      }}
-    >
-      <h1 style={{ marginBottom: "5px" }}>
+    <main className={t.pagina}>
+      <h1 className={t.titulo}>
         Comandas
       </h1>
 
@@ -1167,7 +1204,7 @@ export default function ComandasPage() {
         }}
       >
         <div style={{ marginBottom: "18px" }}>
-          <h2 style={{ margin: 0 }}>
+          <h2 className={visual.tituloSecao}>
             Abrir nova comanda
           </h2>
 
@@ -1320,185 +1357,153 @@ export default function ComandasPage() {
         </div>
       </section>
 
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(180px, 1fr))",
-          gap: "15px",
-          marginBottom: "25px",
-        }}
-      >
-        <div style={cardStyle}>
-          <h2>{resumo.abertas}</h2>
+      <section className={t.indicadores} aria-label="Resumo de comandas">
+        <div className={`${t.indicador} ${t.azul}`}>
           <p>Comandas abertas</p>
+          <strong>{resumo.abertas}</strong>
         </div>
-
-        <div style={cardStyle}>
-          <h2>{resumo.fechadas}</h2>
-          <p>Comandas fechadas</p>
-        </div>
-
-        <div style={cardStyle}>
-          <h2>
-            {formatarMoeda(resumo.totalAberto)}
-          </h2>
+        <div className={t.indicador}>
           <p>Total em aberto</p>
+          <strong>{formatarMoeda(resumo.totalAberto)}</strong>
         </div>
-
-        <div style={cardStyle}>
-          <h2>
-            {formatarMoeda(resumo.totalFechado)}
-          </h2>
+        <div className={`${t.indicador} ${t.neutro}`}>
+          <p>Comandas fechadas</p>
+          <strong>{resumo.fechadas}</strong>
+        </div>
+        <div className={`${t.indicador} ${t.verde}`}>
           <p>Total fechado</p>
+          <strong>{formatarMoeda(resumo.totalFechado)}</strong>
         </div>
       </section>
 
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1.65fr 1fr",
-          gap: "20px",
-          alignItems: "start",
-        }}
-      >
-        <div style={cardStyle}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "15px",
-            }}
-          >
-            <h2>Lista de Comandas</h2>
+      <section className={visual.central}>
+        <button
+          type="button"
+          className={visual.historicoCard}
+          aria-expanded={mostrarHistorico}
+          aria-controls="historico-comandas"
+          onClick={() => setMostrarHistorico((atual) => !atual)}
+        >
+          <span className={visual.historicoIcone} aria-hidden="true">↶</span>
+          <span className={visual.historicoTexto}>
+            <strong>Histórico de comandas</strong>
+            <span>Consulte comandas fechadas e canceladas.</span>
+          </span>
+          <span className={visual.historicoResumo}>
+            <strong>{historico.length} registros</strong>
+            <span>{resumo.fechadas} fechadas · {canceladas} canceladas</span>
+          </span>
+          <span className={visual.historicoAcao}>
+            {mostrarHistorico ? "Voltar às abertas" : "Consultar histórico"} {mostrarHistorico ? "↑" : "→"}
+          </span>
+        </button>
 
-            <button
-              onClick={carregarDadosIniciais}
-              style={buttonStyle}
-              disabled={carregando}
-            >
-              {carregando
-                ? "Carregando..."
-                : "Atualizar"}
-            </button>
+        <div id="lista-comandas" className={t.painel} hidden={mostrarHistorico}>
+          <div className={t.barra}>
+            <div>
+              <h2>Comandas em aberto</h2>
+              <p>{abertasVisiveis.length} de {abertas.length} comandas</p>
+            </div>
+            <div className={t.ferramentas}>
+              <input className={t.busca} aria-label="Pesquisar comandas abertas"
+                placeholder="Pesquisar cliente, barbeiro ou ID..."
+                value={buscaComandas} onChange={(e) => setBuscaComandas(e.target.value)} />
+              <button type="button" className={t.botao} onClick={carregarDadosIniciais} disabled={carregando}>
+                {carregando ? "Carregando..." : "Atualizar"}
+              </button>
+            </div>
           </div>
+          <div className={visual.grade}>
+            {abertasVisiveis.map((comanda) => (
+              <article key={comanda.id}
+                className={visual.comandaCard}
+                data-selecionada={Number(comandaSelecionada?.id) === Number(comanda.id)}>
+                <header className={visual.cardCabecalho}>
+                  <h3>Comanda {comanda.id}</h3>
+                  <span className={`${t.etiqueta} ${visual.aberta}`}>Aberta</span>
+                </header>
+                <div className={visual.identidade}>
+                  <span className={visual.avatar} aria-hidden="true">
+                    {(String(comanda.cliente_nome || "Cliente avulso").trim()[0] || "C").toUpperCase()}
+                  </span>
+                  <div>
+                    <strong>{comanda.cliente_nome || "Cliente avulso"}</strong>
+                    <p>{comanda.barbeiro_nome || "Sem barbeiro"}</p>
+                  </div>
+                </div>
+                {comanda.data_abertura && (
+                  <p className={visual.data}>Abertura: {formatarData(comanda.data_abertura)}</p>
+                )}
+                {Array.isArray(comanda.itens) && (
+                  <p className={visual.itens}>
+                    {comanda.itens.length
+                      ? comanda.itens.slice(0, 2).map((item) => item.descricao || item.tipo || "Item").join(" · ") +
+                        (comanda.itens.length > 2 ? ` +${comanda.itens.length - 2} itens` : "")
+                      : "Sem itens lançados"}
+                  </p>
+                )}
+                <div className={visual.totalCard}>
+                  <span>Valor da comanda</span>
+                  <strong>{formatarMoeda(comanda.total)}</strong>
+                </div>
+                <button type="button" className={visual.abrir} disabled={processandoPagamento}
+                  onClick={() => abrirPainelComanda(comanda.id)}>
+                  Abrir comanda <span aria-hidden="true">→</span>
+                </button>
+              </article>
+            ))}
+          </div>
+          {abertasVisiveis.length === 0 && (
+            <p className={visual.vazio}>{carregando ? "Carregando comandas..." : "Nenhuma comanda aberta encontrada."}</p>
+          )}
+        </div>
 
-          <div style={{ overflowX: "auto" }}>
-            <table
-              width="100%"
-              cellPadding="10"
-              style={{
-                borderCollapse: "collapse",
-                background: "#fff",
-                fontSize: "13px",
-              }}
-            >
+        <div id="historico-comandas" className={t.painel} hidden={!mostrarHistorico}>
+          <div className={t.barra}>
+            <div>
+              <h2>Histórico de comandas</h2>
+              <p>{historicoVisivel.length} de {historico.length} registros</p>
+            </div>
+            <div className={t.ferramentas}>
+              <select className={visual.filtro} aria-label="Filtrar status do histórico"
+                value={filtroHistorico} onChange={(e) => setFiltroHistorico(e.target.value)}>
+                <option value="todas">Todos os status</option>
+                <option value="fechada">Fechadas</option>
+                <option value="cancelada">Canceladas</option>
+              </select>
+              <input className={t.busca} aria-label="Pesquisar histórico de comandas"
+                placeholder="Pesquisar cliente, barbeiro ou ID..."
+                value={buscaHistorico} onChange={(e) => setBuscaHistorico(e.target.value)} />
+              <button type="button" className={t.botao} onClick={carregarDadosIniciais} disabled={carregando}>
+                {carregando ? "Carregando..." : "Atualizar"}
+              </button>
+            </div>
+          </div>
+          <div className={t.rolagem}>
+            <table className={t.tabela}>
               <thead>
-                <tr
-                  style={{
-                    background: "#334155",
-                    color: "#ffffff",
-                    textAlign: "left",
-                  }}
-                >
-                  <th style={{ padding: "14px 12px" }}>ID</th>
-                  <th style={{ padding: "14px 12px" }}>Cliente</th>
-                  <th style={{ padding: "14px 12px" }}>Barbeiro</th>
-                  <th style={{ padding: "14px 12px" }}>Status</th>
-                  <th style={{ padding: "14px 12px", textAlign: "right" }}>Total</th>
-                  <th>Ações</th>
+                <tr>
+                  <th>ID</th><th>Cliente</th><th>Barbeiro</th><th>Status</th>
+                  <th>Abertura</th><th className={t.numero}>Total</th><th>Ações</th>
                 </tr>
               </thead>
-
               <tbody>
-                {comandas.map((comanda, index) => (
-                  <tr
-                    key={comanda.id}
-                    style={{
-                      borderBottom:
-                        "1px solid #e5e7eb",
-                      background:
-                        comandaSelecionada?.id ===
-                        comanda.id
-                          ? "#dbeafe"
-                          : index % 2 === 0
-                            ? "#ffffff"
-                            : "#f1f5f9",
-                    }}
-                  >
-                    <td>#{comanda.id}</td>
-
-                    <td>
-                      {comanda.cliente_nome ||
-                        "CLIENTE AVULSO"}
-                    </td>
-
-                    <td>
-                      {comanda.barbeiro_nome || "-"}
-                    </td>
-
-                    <td>
-                      <span
-                        style={{
-                          padding: "5px 8px",
-                          borderRadius: "999px",
-                          fontSize: "13px",
-                          fontWeight: "700",
-                          background:
-                            comanda.status === "aberta"
-                              ? "#dcfce7"
-                              : "#e5e7eb",
-                          color:
-                            comanda.status === "aberta"
-                              ? "#166534"
-                              : "#374151",
-                        }}
-                      >
-                        {comanda.status?.toUpperCase()}
-                      </span>
-                    </td>
-
-                    <td>
-                      {formatarMoeda(comanda.total)}
-                    </td>
-
-                    <td>
-                      <button
-                        onClick={() =>
-                          selecionarComanda(
-                            comanda.id
-                          )
-                        }
-                        style={{
-                          ...buttonStyle,
-                          padding: "8px 10px",
-                          fontSize: "13px",
-                          background:
-                            comanda.status ===
-                            "fechada"
-                              ? "#6b7280"
-                              : "#111827",
-                        }}
-                      >
-                        {comanda.status === "fechada"
-                          ? "Visualizar"
-                          : "Operar"}
-                      </button>
-                    </td>
+                {historicoVisivel.map((comanda) => (
+                  <tr key={comanda.id}>
+                    <td className={t.id}>{comanda.id}</td>
+                    <td className={t.descricao}><strong>{comanda.cliente_nome || "Cliente avulso"}</strong></td>
+                    <td>{comanda.barbeiro_nome || "-"}</td>
+                    <td><span className={`${t.etiqueta} ${comanda.status === "fechada" ? t.positivo : comanda.status === "cancelada" ? t.negativo : visual.neutra}`}>{rotuloStatus(comanda.status)}</span></td>
+                    <td className={t.fixo}>{formatarData(comanda.data_abertura)}</td>
+                    <td className={`${t.numero} ${t.fixo} ${t.valor}`}>{formatarMoeda(comanda.total)}</td>
+                    <td><button type="button" className={visual.ver} disabled={processandoPagamento}
+                      onClick={() => abrirPainelComanda(comanda.id)}>
+                      Visualizar
+                    </button></td>
                   </tr>
                 ))}
-
-                {comandas.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan="6"
-                      align="center"
-                      style={{ padding: "20px" }}
-                    >
-                      Nenhuma comanda encontrada.
-                    </td>
-                  </tr>
+                {historicoVisivel.length === 0 && (
+                  <tr><td colSpan={7} className={t.vazio}>{carregando ? "Carregando..." : "Nenhum registro encontrado."}</td></tr>
                 )}
               </tbody>
             </table>
@@ -1506,6 +1511,9 @@ export default function ComandasPage() {
         </div>
 
         <aside
+          id="operacao-comanda"
+          className={visual.operacao}
+          hidden={!comandaSelecionada}
           style={{
             ...cardStyle,
             fontSize: "13px",
@@ -1523,9 +1531,13 @@ export default function ComandasPage() {
             </div>
           ) : (
             <div>
-              <h2>
-                Comanda #{comandaSelecionada.id}
-              </h2>
+              <div className={visual.operacaoTopo}>
+                <h2 className={visual.tituloSecao}>Comanda {comandaSelecionada.id}</h2>
+                <button type="button" className={visual.ver}
+                  onClick={() => document.getElementById(mostrarHistorico ? "historico-comandas" : "lista-comandas")?.scrollIntoView({ block: "start" })}>
+                  ↑ Voltar à lista
+                </button>
+              </div>
 
               <p>
                 <strong>Cliente:</strong>{" "}
@@ -1842,6 +1854,8 @@ export default function ComandasPage() {
                   Nenhum item adicionado.
                 </p>
               )}
+
+
 
               <h2>
                 Total a pagar:{" "}
@@ -2221,7 +2235,7 @@ export default function ComandasPage() {
         }}>
           <div style={{ ...cardStyle, width: "100%", maxWidth: "720px", maxHeight: "90vh", overflow: "auto" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h2>Pagamento da comanda #{comandaSelecionada.id}</h2>
+              <h2>Pagamento da comanda {comandaSelecionada.id}</h2>
               <button type="button" onClick={() => setCartaoAberto(false)} style={buttonStyle}>X</button>
             </div>
             <p>Total: <strong>{formatarMoeda(comandaSelecionada.total)}</strong></p>

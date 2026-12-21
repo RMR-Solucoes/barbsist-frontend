@@ -1,11 +1,15 @@
 "use client";
 
-import ExtratoV2 from "@/components/ExtratoV2";
+import styles from "./comissoesVisual.module.css";
+import CardComissoesV2 from "@/components/comissoes-v2/CardComissoesV2";
+import { consultaHabilitada } from "@/services/comissaoV2Contrato.mjs";
+import { useAuth } from "@/contexts/AuthContext";
 import { useEffect, useMemo, useState } from "react";
 import { listarComissoes } from "@/services/comissaoService";
 import { listarBarbeiros } from "@/services/barbeiroService";
 
 export default function ComissoesPage() {
+  const { usuario } = useAuth();
   const [comissoes, setComissoes] = useState([]);
   const [barbeiros, setBarbeiros] = useState([]);
   const [busca, setBusca] = useState("");
@@ -92,153 +96,86 @@ export default function ComissoesPage() {
     };
   }, [comissoes]);
 
-  const inputStyle = {
-    width: "100%",
-    padding: "10px",
-    borderRadius: "8px",
-    border: "1px solid #d1d5db",
-  };
-
-  const buttonStyle = {
-    background: "#111827",
-    color: "#fff",
-    border: "none",
-    padding: "10px 14px",
-    borderRadius: "8px",
-    cursor: "pointer",
-    fontWeight: "600",
-  };
-
-  const cardStyle = {
-    background: "#fff",
-    border: "1px solid #e5e7eb",
-    borderRadius: "12px",
-    padding: "18px",
-    boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
-  };
-
   return (
-    <main style={{ padding: "30px", background: "#f9fafb", minHeight: "100vh" }}>
-      <h1>Comissões</h1>
-      <ExtratoV2 />
+    <main className={styles.pagina}>
+      <header className={styles.cabecalho}>
+        <h1>Comissões</h1>
+        <p>Controle de comissões geradas a partir das comandas fechadas.</p>
+      </header>
 
-      <p style={{ color: "#4b5563", marginBottom: "25px" }}>
-        Controle de comissões geradas a partir das comandas fechadas.
-      </p>
-
-      {mensagem && (
-        <div
-          style={{
-            background: "#dcfce7",
-            color: "#166534",
-            padding: "12px",
-            marginBottom: "15px",
-            borderRadius: "8px",
-          }}
-        >
-          {mensagem}
-        </div>
+      {consultaHabilitada() && ["admin", "gerente"].includes(usuario?.perfil) && (
+        <CardComissoesV2 />
       )}
 
-      {erro && (
-        <div
-          style={{
-            background: "#fee2e2",
-            color: "#991b1b",
-            padding: "12px",
-            marginBottom: "15px",
-            borderRadius: "8px",
-          }}
-        >
-          {erro}
-        </div>
-      )}
+      {mensagem && <div className={styles.sucesso} role="status">{mensagem}</div>}
+      {erro && <div className={styles.erro} role="alert">{erro}</div>}
 
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: "15px",
-          marginBottom: "25px",
-        }}
-      >
-        <div style={cardStyle}>
-          <h2>{resumo.quantidade}</h2>
-          <p>Comissões geradas</p>
-        </div>
-
-        <div style={cardStyle}>
-          <h2>{formatarMoeda(resumo.totalServicos)}</h2>
-          <p>Total em serviços</p>
-        </div>
-
-        <div style={cardStyle}>
-          <h2>{formatarMoeda(resumo.totalComissoes)}</h2>
-          <p>Total de comissões</p>
-        </div>
+      <section aria-label="Resumo das comissões tradicionais" className={styles.resumo}>
+        <article className={`${styles.indicador} ${styles.registros}`}>
+          <span className={styles.rotulo}>Comissões geradas</span>
+          <strong className={styles.valor}>{resumo.quantidade}</strong>
+          <span className={styles.detalhe}>Registros tradicionais</span>
+        </article>
+        <article className={`${styles.indicador} ${styles.servicos}`}>
+          <span className={styles.rotulo}>Total em serviços</span>
+          <strong className={styles.valor}>{formatarMoeda(resumo.totalServicos)}</strong>
+          <span className={styles.detalhe}>Base das comissões tradicionais</span>
+        </article>
+        <article className={`${styles.indicador} ${styles.comissao}`}>
+          <span className={styles.rotulo}>Total de comissões</span>
+          <strong className={styles.valor}>{formatarMoeda(resumo.totalComissoes)}</strong>
+          <span className={styles.detalhe}>Somente comissões tradicionais</span>
+        </article>
       </section>
 
-      <section style={cardStyle}>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            gap: "15px",
-            marginBottom: "15px",
-            alignItems: "center",
-          }}
-        >
-          <h2>Lista de Comissões</h2>
-
-          <div style={{ display: "flex", gap: "10px" }}>
+      <section className={styles.lista} aria-label="Lista de comissões tradicionais">
+        <div className={styles.topoLista}>
+          <div>
+            <h2>Histórico de comissões</h2>
+            <p>{comissoesFiltradas.length} de {comissoes.length} registros</p>
+          </div>
+          <div className={styles.ferramentas}>
             <input
+              type="search"
+              aria-label="Pesquisar barbeiro ou comanda"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Pesquisar barbeiro ou comanda..."
-              style={{ ...inputStyle, width: "280px" }}
+              className={styles.busca}
             />
-
-            <button onClick={carregarDados} style={buttonStyle}>
+            <button type="button" onClick={carregarDados} disabled={carregando} className={styles.atualizar}>
               {carregando ? "Carregando..." : "Atualizar"}
             </button>
           </div>
         </div>
 
-        <div style={{ overflowX: "auto" }}>
-          <table className="financeTableBarbSist" width="100%" cellPadding="10" style={{ borderCollapse: "collapse" }}>
+        <div className={styles.tabelaScroll}>
+          <table className={`financeTableBarbSist ${styles.tabela}`}>
             <thead>
-              <tr style={{ background: "#f3f4f6", textAlign: "left" }}>
-                <th>ID</th>
-                <th>Data</th>
-                <th>Barbeiro</th>
-                <th>Comanda</th>
-                <th>Valor Serviço</th>
-                <th>%</th>
-                <th>Comissão</th>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Data</th>
+                <th scope="col">Barbeiro</th>
+                <th scope="col">Comanda</th>
+                <th scope="col" className={styles.numero}>Valor serviço</th>
+                <th scope="col" className={styles.numero}>Percentual</th>
+                <th scope="col" className={styles.numero}>Comissão</th>
               </tr>
             </thead>
-
             <tbody>
               {comissoesFiltradas.map((item) => (
-                <tr key={item.id} style={{ borderBottom: "1px solid #e5e7eb" }}>
-                  <td>#{item.id}</td>
+                <tr key={item.id}>
+                  <td className={styles.identificador}>{item.id}</td>
                   <td>{formatarData(item.data)}</td>
-                  <td>{nomeBarbeiro(item.barbeiro_id)}</td>
-                  <td>Comanda #{item.comanda_id}</td>
-                  <td>{formatarMoeda(item.valor_servico)}</td>
-                  <td>{Number(item.percentual || 0)}%</td>
-                  <td style={{ fontWeight: "700", color: "#166534" }}>
-                    {formatarMoeda(item.valor_comissao)}
-                  </td>
+                  <td className={styles.profissional}>{nomeBarbeiro(item.barbeiro_id)}</td>
+                  <td><span className={styles.comanda}>{item.comanda_id}</span></td>
+                  <td className={styles.numero}>{formatarMoeda(item.valor_servico)}</td>
+                  <td className={styles.numero}><span className={styles.percentual}>{Number(item.percentual || 0)}%</span></td>
+                  <td className={`${styles.numero} ${styles.valorComissao}`}>{formatarMoeda(item.valor_comissao)}</td>
                 </tr>
               ))}
-
               {comissoesFiltradas.length === 0 && (
-                <tr>
-                  <td colSpan="7" align="center" style={{ padding: "20px" }}>
-                    Nenhuma comissão encontrada.
-                  </td>
-                </tr>
+                <tr><td colSpan="7" className={styles.vazio}>{carregando ? "Carregando comissões..." : "Nenhuma comissão encontrada."}</td></tr>
               )}
             </tbody>
           </table>

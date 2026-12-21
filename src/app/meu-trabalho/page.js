@@ -1,7 +1,8 @@
 "use client";
 
-import ExtratoV2 from "@/components/ExtratoV2";
 import Link from "next/link";
+import CardComissoesV2 from "@/components/comissoes-v2/CardComissoesV2";
+import { consultaHabilitada } from "@/services/comissaoV2Contrato.mjs";
 import { useEffect, useMemo, useState } from "react";
 
 import { listarMinhaAgenda } from "@/services/agendamentoService";
@@ -293,7 +294,10 @@ export default function MeuTrabalhoPage() {
           {carregando ? "Atualizando..." : "Atualizar"}
         </button>
       </header>
-      <ExtratoV2 individual />
+
+      {consultaHabilitada() && (
+        <CardComissoesV2 pessoal />
+      )}
 
       {avisos.length > 0 && (
         <section className={styles.aviso}>

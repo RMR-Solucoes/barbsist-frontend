@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import t from "@/components/BarbSistTabelas.module.css";
 import {
   listarCaixa,
   criarMovimentacaoCaixa,
 } from "@/services/caixaService";
+
+function descricaoVisual(valor) {
+  if (typeof valor !== "string") return valor;
+  return valor
+    .replace(/^(Comanda|Venda) #(\d+)$/i, "$1 $2")
+    .replace(/^(Pagamento plano .+ - assinatura) #(\d+)$/i, "$1 $2");
+}
 
 const movimentacaoInicial = {
   tipo: "entrada",
@@ -115,6 +123,7 @@ export default function CaixaPage() {
       return (
         item.tipo?.toLowerCase().includes(termo) ||
         item.descricao?.toLowerCase().includes(termo) ||
+        descricaoVisual(item.descricao)?.toLowerCase().includes(termo) ||
         item.forma_pagamento?.toLowerCase().includes(termo)
       );
     });
@@ -165,8 +174,8 @@ export default function CaixaPage() {
   };
 
   return (
-    <main style={{ padding: "30px", background: "#f9fafb", minHeight: "100vh" }}>
-      <h1>Caixa</h1>
+    <main className={t.pagina}>
+      <h1 className={t.titulo}>Caixa</h1>
 
       <p style={{ color: "#4b5563", marginBottom: "25px" }}>
         Controle de entradas, saídas e saldo operacional.
@@ -200,39 +209,11 @@ export default function CaixaPage() {
         </div>
       )}
 
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: "15px",
-          marginBottom: "25px",
-        }}
-      >
-        <div style={cardStyle}>
-          <h2>{formatarMoeda(resumo.entradas)}</h2>
-          <p>Entradas</p>
-        </div>
-
-        <div style={cardStyle}>
-          <h2>{formatarMoeda(resumo.saidas)}</h2>
-          <p>Saídas</p>
-        </div>
-
-        <div style={cardStyle}>
-          <h2
-            style={{
-              color: resumo.saldo >= 0 ? "#166534" : "#dc2626",
-            }}
-          >
-            {formatarMoeda(resumo.saldo)}
-          </h2>
-          <p>Saldo atual</p>
-        </div>
-
-        <div style={cardStyle}>
-          <h2>{resumo.totalMovimentacoes}</h2>
-          <p>Movimentações</p>
-        </div>
+      <section className={t.indicadores} aria-label="Resumo do caixa">
+        <div className={`${t.indicador} ${t.verde}`}><p>Entradas</p><strong>{formatarMoeda(resumo.entradas)}</strong></div>
+        <div className={`${t.indicador} ${t.vermelho}`}><p>Saídas</p><strong>{formatarMoeda(resumo.saidas)}</strong></div>
+        <div className={`${t.indicador} ${resumo.saldo >= 0 ? t.verde : t.vermelho}`}><p>Saldo atual</p><strong>{formatarMoeda(resumo.saldo)}</strong></div>
+        <div className={`${t.indicador} ${t.azul}`}><p>Movimentações</p><strong>{resumo.totalMovimentacoes}</strong></div>
       </section>
 
       <section
@@ -396,226 +377,39 @@ export default function CaixaPage() {
           </div>
         </form>
 
-        <div style={cardStyle}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              gap: "15px",
-              marginBottom: "15px",
-              alignItems: "center",
-            }}
-          >
-            <h2>Movimentações do Caixa</h2>
-
-            <div style={{ display: "flex", gap: "10px" }}>
-              <input
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder="Pesquisar..."
-                style={{ ...inputStyle, width: "240px" }}
-              />
-
-              <button onClick={carregarCaixa} style={buttonStyle}>
-                {carregando ? "Carregando..." : "Atualizar"}
-              </button>
+        <div className={t.painel}>
+          <div className={t.barra}>
+            <div><h2>Movimentações do caixa</h2><p>{movimentacoesFiltradas.length} de {movimentacoes.length} registros</p></div>
+            <div className={t.ferramentas}>
+              <input type="search" aria-label="Pesquisar movimentações" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Pesquisar movimentação..." className={t.busca} />
+              <button type="button" onClick={carregarCaixa} disabled={carregando} className={t.botao}>{carregando ? "Carregando..." : "Atualizar"}</button>
             </div>
           </div>
-
-          <div style={{ overflowX: "auto" }}>
-            <table
-              width="100%"
-              style={{
-                borderCollapse: "separate",
-                borderSpacing: 0,
-                width: "100%",
-                tableLayout: "auto",
-              }}
-            >
+          <div className={t.rolagem}>
+            <table className={t.tabela} aria-label="Movimentações do caixa">
               <thead>
-                <tr
-                  style={{
-                    background: "#334155",
-                    textAlign: "left",
-                  }}
-                >
-                  <th
-                    style={{
-                      padding: "15px 18px",
-                      fontSize: "13px",
-                      fontWeight: "700",
-                      color: "#FFFFFF",
-                      textAlign: "left",
-                      whiteSpace: "nowrap",
-                      borderBottom:
-                        "1px solid #dbe3ec",
-                    }}
-                  >
-                    ID
-                  </th>
-                  <th
-                    style={{
-                      padding: "15px 18px",
-                      fontSize: "13px",
-                      fontWeight: "700",
-                      color: "#FFFFFF",
-                      textAlign: "left",
-                      whiteSpace: "nowrap",
-                      borderBottom:
-                        "1px solid #dbe3ec",
-                    }}
-                  >
-                    Data
-                  </th>
-                  <th
-                    style={{
-                      padding: "15px 18px",
-                      fontSize: "13px",
-                      fontWeight: "700",
-                      color: "#FFFFFF",
-                      textAlign: "left",
-                      whiteSpace: "nowrap",
-                      borderBottom:
-                        "1px solid #dbe3ec",
-                    }}
-                  >
-                    Tipo
-                  </th>
-                  <th
-                    style={{
-                      padding: "15px 18px",
-                      fontSize: "13px",
-                      fontWeight: "700",
-                      color: "#FFFFFF",
-                      textAlign: "left",
-                      whiteSpace: "nowrap",
-                      borderBottom:
-                        "1px solid #dbe3ec",
-                    }}
-                  >
-                    Descrição
-                  </th>
-                  <th
-                    style={{
-                      padding: "15px 18px",
-                      fontSize: "13px",
-                      fontWeight: "700",
-                      color: "#FFFFFF",
-                      textAlign: "left",
-                      whiteSpace: "nowrap",
-                      borderBottom:
-                        "1px solid #dbe3ec",
-                    }}
-                  >
-                    Forma
-                  </th>
-                  <th
-                    style={{
-                      padding: "15px 18px",
-                      fontSize: "13px",
-                      fontWeight: "700",
-                      color: "#FFFFFF",
-                      textAlign: "right",
-                      whiteSpace: "nowrap",
-                      borderBottom:
-                        "1px solid #dbe3ec",
-                    }}
-                  >
-                    Valor
-                  </th>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Data</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Descrição</th>
+                  <th scope="col">Pagamento</th>
+                  <th scope="col" className={t.numero}>Valor</th>
                 </tr>
               </thead>
-
               <tbody>
-                {movimentacoesFiltradas.map((item, index) => (
-                  <tr
-                    key={item.id}
-                    style={{
-                      background:
-                        index % 2 === 0
-                          ? "#FFFFFF"
-                          : "#F1F5F9",
-                      borderBottom:
-                        "1px solid #e5e7eb",
-                    }}
-                  >
-                    <td
-                      style={{
-                        padding: "15px 18px",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      #{item.id}
-                    </td>
-                    <td
-                      style={{
-                        padding: "15px 18px",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {formatarData(item.data)}
-                    </td>
-                    <td
-                      style={{
-                        padding: "15px 18px",
-                      }}
-                    >
-                      <span
-                        style={{
-                          padding: "5px 8px",
-                          borderRadius: "999px",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                          background:
-                            item.tipo === "entrada" ? "#dcfce7" : "#fee2e2",
-                          color:
-                            item.tipo === "entrada" ? "#166534" : "#991b1b",
-                        }}
-                      >
-                        {item.tipo?.toUpperCase()}
-                      </span>
-                    </td>
-                    <td
-                      style={{
-                        padding: "15px 18px",
-                        minWidth: "300px",
-                      }}
-                    >
-                      {item.descricao}
-                    </td>
-                    <td
-                      style={{
-                        padding: "15px 18px",
-                        textTransform: "uppercase",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {item.forma_pagamento || "-"}
-                    </td>
-                    <td
-                      style={{
-                        padding: "15px 18px",
-                        fontWeight: "700",
-                        textAlign: "right",
-                        whiteSpace: "nowrap",
-                        color:
-                          item.tipo === "entrada"
-                            ? "#166534"
-                            : "#dc2626",
-                      }}
-                    >
-                      {item.tipo === "entrada" ? "+" : "-"}{" "}
-                      {formatarMoeda(item.valor)}
-                    </td>
+                {movimentacoesFiltradas.map((item) => (
+                  <tr key={item.id}>
+                    <td className={t.id}>{item.id}</td>
+                    <td className={t.fixo}>{formatarData(item.data)}</td>
+                    <td><span className={`${t.etiqueta} ${item.tipo === "entrada" ? t.positivo : t.negativo}`}>{item.tipo?.toUpperCase()}</span></td>
+                    <td className={t.descricao}>{descricaoVisual(item.descricao)}</td>
+                    <td className={t.fixo}>{String(item.forma_pagamento || "-").toLocaleUpperCase("pt-BR")}</td>
+                    <td className={`${t.numero} ${t.fixo} ${t.valor} ${item.tipo === "entrada" ? t.textoVerde : t.textoVermelho}`}>{item.tipo === "entrada" ? "+" : "-"}{" "}{formatarMoeda(item.valor)}</td>
                   </tr>
                 ))}
-
                 {movimentacoesFiltradas.length === 0 && (
-                  <tr>
-                    <td colSpan="6" align="center" style={{ padding: "20px" }}>
-                      Nenhuma movimentação encontrada.
-                    </td>
-                  </tr>
+                  <tr><td colSpan="6" className={t.vazio}>{carregando ? "Carregando movimentações..." : "Nenhuma movimentação encontrada."}</td></tr>
                 )}
               </tbody>
             </table>
