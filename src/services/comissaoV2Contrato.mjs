@@ -41,22 +41,41 @@ export function intencao(d){
 }
 export function filtros(mes,barbeiro,offset=0){
   if(mes&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw Error("Competência inválida.");
-  return {limit:21,offset,...(mes?{competencia:mes+"-01"}:{}),...(barbeiro?{barbeiro_id:id(barbeiro,true)}:{})};
+  return {limit:50,offset,...(mes?{competencia:mes+"-01"}:{}),...(barbeiro?{barbeiro_id:id(barbeiro,true)}:{})};
 }
 export function moeda(valor){
   const m=/^(-?)(\d+)(?:\.(\d{1,2})0*)?$/.exec(String(valor));
   if(!m)return "—";
   return (m[1]?"-":"")+"R$ "+m[2].replace(/\B(?=(\d{3})+(?!\d))/g,".")+","+(m[3]||"").padEnd(2,"0");
 }
-export function consultaProducao(){return true;}
+export function consultaProducao(){return process.env.NEXT_PUBLIC_BARBSIST_COM12_UI_CONSULTA_PRODUCAO==="SIM";}
 export function habilitado(){return !consultaProducao()&&process.env.NEXT_PUBLIC_BARBSIST_COM12_UI_LOCAL==="SIM";}
 export function consultaHabilitada(){return habilitado()||consultaProducao();}
 export function acesso(usuario,proprio){return proprio?usuario?.perfil==="barbeiro":["admin","gerente"].includes(usuario?.perfil);}
+// Permissões de escrita são concedidas pelo servidor local, nunca pela flag do navegador.
+export function permissoesConfiguracao(estado){
+  const local=estado?.estrutura_pronta===true&&((habilitado()&&estado?.ambiente==="local")||(consultaProducao()&&estado?.ambiente==="producao"&&estado?.administracao_habilitada===true));
+  return {regras:local&&estado?.configuracao_habilitada===true,
+    atribuicoes:local&&estado?.atribuicao_habilitada===true};
+}
+// O backend continua sendo a autoridade; a UI apenas evita edição de operações anteriores.
+export function contextoFinanceiroElegivel(estado,tipo,raiz){
+  if(estado?.ambiente!=="producao"||estado?.operacao_homologada!==true)return true;
+  if(tipo==="VENDA_PLANO")return true;
+  const marco=tipo==="PRODUTO_VENDA"?estado?.marco_financeiro?.venda:estado?.marco_financeiro?.comanda;
+  return Number.isSafeInteger(marco)&&Number.isSafeInteger(raiz)&&raiz>marco;
+}
 export function mensagemErro(e){
   const status=e?.response?.status;
   if(status===404)return "API candidata ou registro indisponível.";
   if(status===503)return "Estrutura candidata ainda indisponível.";
-  if(status===403||status===401)return "Acesso não autorizado. Confira seu perfil e sessão.";
+  if((status===403||status===405)&&["CONFIGURACAO_LOCAL_BLOQUEADA","ATRIBUICAO_LOCAL_BLOQUEADA","HOMOLOGACAO_SOMENTE_LEITURA"].includes(e.response?.data?.detail?.codigo))
+    return "Esta operação está desativada no ambiente de homologação. A consulta continua disponível.";
+  if(status===403&&typeof e.response?.data?.detail==="string"&&/homologa[cç][aã]o somente leitura|opera[cç][aã]o de escrita bloqueada/i.test(e.response.data.detail))
+    return "O backend está em modo somente leitura. Não é um erro de perfil.";
+  if(status===401)return "Sessão inválida ou expirada. Entre novamente.";
+  if(status===403)return "Acesso não autorizado para este perfil ou barbearia.";
+  if(status===409&&e.response?.data?.detail==="Ja existe regra vigente para este escopo. Use Nova versao.")return "Já existe uma regra vigente para este escopo. Use Nova versão.";
   if(status===409)return "Conflito de regra, vínculo ou estado da operação. Confira os dados.";
   if(status===422)return typeof e.response.data?.detail==="string"?e.response.data.detail:"Revise os dados informados.";
   return status?"Não foi possível concluir a operação.":e?.message||"Não foi possível conectar.";

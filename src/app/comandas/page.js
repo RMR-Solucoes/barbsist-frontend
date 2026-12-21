@@ -1,5 +1,8 @@
 "use client";
 
+import AtribuicaoOperacional from "@/components/comissoes-v2/AtribuicaoOperacional";
+import {contextosComanda} from "@/services/comissaoV2Contexto.mjs";
+
 
 
 
@@ -1856,6 +1859,8 @@ export default function ComandasPage() {
               )}
 
 
+
+              <AtribuicaoOperacional contextos={contextosComanda(comandaSelecionada)} />
 
               <h2>
                 Total a pagar:{" "}

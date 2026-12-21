@@ -1,5 +1,8 @@
 "use client";
 
+import AtribuicaoOperacional from "@/components/comissoes-v2/AtribuicaoOperacional";
+import {contextosVenda} from "@/services/comissaoV2Contexto.mjs";
+
 import { useEffect, useMemo, useState } from "react";
 
 import { listarClientes } from "@/services/clienteService";
@@ -470,6 +473,8 @@ export default function VendasPage() {
                   </tbody>
                 </table>
               </div>
+
+              <AtribuicaoOperacional contextos={contextosVenda(vendaAtual)} />
 
               <div className={styles.checkout}>
                 <label className={styles.field}>

@@ -1,5 +1,9 @@
 "use client";
 
+import AtribuicaoOperacional, {useAtribuicaoV2Disponivel} from "@/components/comissoes-v2/AtribuicaoOperacional";
+import {contextoAssinatura} from "@/services/comissaoV2Contexto.mjs";
+import {useAuth} from "@/contexts/AuthContext";
+
 import { useEffect, useMemo, useState } from "react";
 import {
   CardPayment,
@@ -28,6 +32,9 @@ import {
 
 // TROCA_PLANO_ETAPA6
 export default function AssinaturasPage() {
+  const {usuario} = useAuth();
+  const comissaoDisponivel=useAtribuicaoV2Disponivel(usuario);
+  const [assinaturaComissaoId,setAssinaturaComissaoId]=useState(null);
   const [clientes, setClientes] = useState([]);
   const [planos, setPlanos] = useState([]);
   const [assinaturas, setAssinaturas] = useState([]);
@@ -808,6 +815,13 @@ export default function AssinaturasPage() {
                                     Trocar plano
                                 </button>
 
+                                {comissaoDisponivel && contextoAssinatura(assinatura,planos).length > 0 && (
+                                  <button type="button" style={itemMenu}
+                                    onClick={() => {setAssinaturaComissaoId(assinatura.id);setMenuAbertoId(null);}}>
+                                    Comissão da cobrança manual
+                                  </button>
+                                )}
+
                                 <button
                                     type="button"
                                     style={itemMenu}
@@ -866,6 +880,13 @@ export default function AssinaturasPage() {
           </div>
         )}
       </section>
+
+      {comissaoDisponivel && assinaturaComissaoId !== null && (
+        <section style={{marginTop:16}}>
+          <button type="button" onClick={() => setAssinaturaComissaoId(null)}>Fechar atribuição selecionada</button>
+          <AtribuicaoOperacional contextos={contextoAssinatura(assinaturas.find(a => a.id === assinaturaComissaoId),planos)} />
+        </section>
+      )}
 
       {
 historicoAberto && (
