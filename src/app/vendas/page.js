@@ -1,7 +1,9 @@
 "use client";
 
+import DevolucaoIntegral from "@/components/devolucoes/DevolucaoIntegral";
 import AtribuicaoOperacional from "@/components/comissoes-v2/AtribuicaoOperacional";
 import {contextosVenda} from "@/services/comissaoV2Contexto.mjs";
+import { historicoOperacoes, operacaoAberta, rotuloStatusOperacao, rotuloTotalOperacao, resumirOperacoes } from "@/services/historicoEstornos.mjs";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -46,6 +48,8 @@ export default function VendasPage() {
   const [produtos, setProdutos] = useState([]);
 
   const [vendaAtual, setVendaAtual] = useState(null);
+  const [filtroHistorico, setFiltroHistorico] = useState("todas");
+  const [vendaHistoricoId, setVendaHistoricoId] = useState(null);
   const [clienteId, setClienteId] = useState("");
   const [barbeiroId, setBarbeiroId] = useState("");
   const [produtoId, setProdutoId] = useState("");
@@ -79,13 +83,15 @@ export default function VendasPage() {
       setBarbeiros(Array.isArray(dadosBarbeiros) ? dadosBarbeiros : []);
       setProdutos(Array.isArray(dadosProdutos) ? dadosProdutos : []);
 
-      const aberta = (dadosVendas || []).find(
-        (venda) => venda.status === "aberta"
-      );
+      const lista = Array.isArray(dadosVendas) ? dadosVendas : [];
+      const aberta = lista.find(venda => venda.id === vendaAtual?.id && operacaoAberta(venda))
+        || lista.find(operacaoAberta);
 
       if (aberta) {
         const atualizada = await buscarVenda(aberta.id);
-        setVendaAtual(atualizada);
+        setVendaAtual(operacaoAberta(atualizada) ? atualizada : null);
+      } else {
+        setVendaAtual(null);
       }
     } catch (error) {
       console.error(error);
@@ -109,13 +115,27 @@ export default function VendasPage() {
       listarProdutos(),
     ]);
 
-    setVendaAtual(venda);
+    setVendaAtual(operacaoAberta(venda) ? venda : null);
     setVendas(Array.isArray(listaVendas) ? listaVendas : []);
     setProdutos(Array.isArray(listaProdutos) ? listaProdutos : []);
   }
 
+  async function atualizarAposDevolucao(resultado) {
+    setMensagem(`Devolução da venda #${resultado.origem_id} registrada.`);
+    setErro("");
+    try {
+      const [listaVendas, listaProdutos] = await Promise.all([listarVendas(), listarProdutos()]);
+      if (!Array.isArray(listaVendas) || !Array.isArray(listaProdutos)) throw Error();
+      setVendas(listaVendas);
+      setProdutos(listaProdutos);
+      setVendaAtual(atual => atual && !listaVendas.some(v => v.id === atual.id && operacaoAberta(v)) ? null : atual);
+    } catch {
+      setErro("Devolução registrada. Atualize a página para consultar o histórico e o estoque.");
+    }
+  }
+
   async function iniciarVenda() {
-    if (processando) return;
+    if (processando || operacaoAberta(vendaAtual)) return;
 
     setProcessando(true);
     setErro("");
@@ -129,7 +149,7 @@ export default function VendasPage() {
 
       const atualizada = await buscarVenda(venda.id);
 
-      setVendaAtual(atualizada);
+      setVendaAtual(operacaoAberta(atualizada) ? atualizada : null);
       setMensagem(
         clienteId
           ? "Venda iniciada com sucesso."
@@ -147,7 +167,7 @@ export default function VendasPage() {
   }
 
   async function adicionarProduto() {
-    if (!vendaAtual || !produtoId || processando) return;
+    if (!operacaoAberta(vendaAtual) || !produtoId || processando) return;
 
     setProcessando(true);
     setErro("");
@@ -172,7 +192,7 @@ export default function VendasPage() {
   }
 
   async function removerItem(itemId) {
-    if (!vendaAtual || processando) return;
+    if (!operacaoAberta(vendaAtual) || processando) return;
 
     setProcessando(true);
     setErro("");
@@ -191,7 +211,7 @@ export default function VendasPage() {
   }
 
   async function finalizarVenda() {
-    if (!vendaAtual || processando) return;
+    if (!operacaoAberta(vendaAtual) || processando) return;
 
     if (!(vendaAtual.itens || []).length) {
       setErro("Adicione ao menos um produto antes de finalizar.");
@@ -230,7 +250,7 @@ export default function VendasPage() {
   }
 
   async function cancelarAtual() {
-    if (!vendaAtual || processando) return;
+    if (!operacaoAberta(vendaAtual) || processando) return;
 
     if (!window.confirm("Cancelar esta venda e devolver os itens ao estoque?")) {
       return;
@@ -262,15 +282,9 @@ export default function VendasPage() {
     }
   }
 
-  const resumo = useMemo(() => {
-    const abertas = vendas.filter((v) => v.status === "aberta").length;
-    const fechadas = vendas.filter((v) => v.status === "fechada").length;
-    const totalFechado = vendas
-      .filter((v) => v.status === "fechada")
-      .reduce((soma, v) => soma + Number(v.total || 0), 0);
-
-    return { abertas, fechadas, totalFechado };
-  }, [vendas]);
+  const resumo = useMemo(() => resumirOperacoes(vendas), [vendas]);
+  const historico = useMemo(() => historicoOperacoes(vendas, filtroHistorico), [vendas, filtroHistorico]);
+  const vendaHistorico = historico.find(venda => venda.id === vendaHistoricoId);
 
   const produtosDisponiveis = useMemo(
     () =>
@@ -313,6 +327,10 @@ export default function VendasPage() {
           <strong>{resumo.fechadas}</strong>
         </article>
         <article className={styles.metricCard}>
+          <span>Vendas estornadas</span>
+          <strong>{resumo.estornadas}</strong>
+        </article>
+        <article className={styles.metricCard}>
           <span>Total fechado</span>
           <strong>{moeda(resumo.totalFechado)}</strong>
         </article>
@@ -332,7 +350,7 @@ export default function VendasPage() {
             <select
               value={clienteId}
               onChange={(event) => setClienteId(event.target.value)}
-              disabled={Boolean(vendaAtual)}
+              disabled={operacaoAberta(vendaAtual)}
             >
               <option value="">Venda sem cliente cadastrado</option>
               {clientes.map((cliente) => (
@@ -348,7 +366,7 @@ export default function VendasPage() {
             <select
               value={barbeiroId}
               onChange={(event) => setBarbeiroId(event.target.value)}
-              disabled={Boolean(vendaAtual)}
+              disabled={operacaoAberta(vendaAtual)}
             >
               <option value="">Sem barbeiro vinculado</option>
               {barbeiros.map((barbeiro) => (
@@ -359,7 +377,7 @@ export default function VendasPage() {
             </select>
           </label>
 
-          {!vendaAtual ? (
+          {!operacaoAberta(vendaAtual) ? (
             <button
               className={styles.primaryButton}
               type="button"
@@ -381,19 +399,19 @@ export default function VendasPage() {
             <div>
               <h2>Venda atual</h2>
               <p>
-                {vendaAtual
+                {operacaoAberta(vendaAtual)
                   ? `Venda #${vendaAtual.id}`
                   : "Inicie uma venda para adicionar produtos."}
               </p>
             </div>
-            {vendaAtual && (
+            {operacaoAberta(vendaAtual) && (
               <strong className={styles.total}>
                 {moeda(vendaAtual.total)}
               </strong>
             )}
           </div>
 
-          {vendaAtual ? (
+          {operacaoAberta(vendaAtual) ? (
             <>
               <div className={styles.addRow}>
                 <label className={styles.field}>
@@ -524,6 +542,56 @@ export default function VendasPage() {
             </div>
           )}
         </article>
+      </section>
+
+      <section className={`${styles.card} ${styles.history}`} aria-label="Histórico de vendas">
+        <div className={styles.cardHeader}>
+          <div><h2>Histórico de vendas</h2><p>{historico.length} registros</p></div>
+          <label className={styles.field}>
+            <span>Status</span>
+            <select aria-label="Filtrar histórico de vendas" value={filtroHistorico}
+              onChange={event => { setFiltroHistorico(event.target.value); setVendaHistoricoId(null); }}>
+              <option value="todas">Todos os status</option>
+              <option value="fechada">Fechadas</option>
+              <option value="cancelada">Canceladas</option>
+              <option value="estornada">Estornadas</option>
+            </select>
+          </label>
+        </div>
+        <div className={styles.tableWrap}>
+          <table>
+            <thead><tr><th>Venda</th><th>Cliente</th><th>Barbeiro</th><th>Status</th><th>Total registrado</th><th>Detalhes</th></tr></thead>
+            <tbody>
+              {historico.map(venda => <tr key={venda.id}>
+                <td>#{venda.id}</td>
+                <td>{venda.cliente_nome || "Cliente avulso"}</td>
+                <td>{venda.barbeiro_nome || "-"}</td>
+                <td>{rotuloStatusOperacao(venda.status)}</td>
+                <td>{moeda(venda.total)}</td>
+                <td><button type="button" className={styles.secondaryButton}
+                  aria-expanded={vendaHistoricoId === venda.id}
+                  onClick={() => setVendaHistoricoId(atual => atual === venda.id ? null : venda.id)}>
+                  {vendaHistoricoId === venda.id ? "Fechar" : "Visualizar"}
+                </button></td>
+              </tr>)}
+              {!historico.length && <tr><td colSpan={6} className={styles.empty}>Nenhuma venda encontrada.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        {vendaHistorico && <section className={styles.historyDetail} aria-label={`Detalhes da venda ${vendaHistorico.id}`}>
+          <h3>Venda #{vendaHistorico.id} — {rotuloStatusOperacao(vendaHistorico.status)}</h3>
+          {vendaHistorico.status === "estornada" && <p role="status">Venda estornada. Os valores e itens originais foram preservados; nenhuma nova operação está disponível.</p>}
+          <p><strong>{rotuloTotalOperacao(vendaHistorico)}:</strong> {moeda(vendaHistorico.total)}</p>
+          <p><strong>Pagamento registrado:</strong> {vendaHistorico.forma_pagamento || "-"}</p>
+          <p><strong>Fechamento registrado:</strong> {vendaHistorico.data_fechamento ? new Date(vendaHistorico.data_fechamento).toLocaleString("pt-BR") : "-"}</p>
+          <div className={styles.tableWrap}><table>
+            <thead><tr><th>Produto</th><th>Qtd.</th><th>Unitário</th><th>Subtotal</th></tr></thead>
+            <tbody>{(vendaHistorico.itens || []).map(item => <tr key={item.id}>
+              <td>{item.descricao}</td><td>{item.quantidade}</td><td>{moeda(item.valor_unitario)}</td><td>{moeda(item.subtotal)}</td>
+            </tr>)}</tbody>
+          </table></div>
+          <DevolucaoIntegral tipo="VENDA" operacao={vendaHistorico} onConcluido={atualizarAposDevolucao}/>
+        </section>}
       </section>
     </main>
   );

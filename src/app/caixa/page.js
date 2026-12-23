@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import t from "@/components/BarbSistTabelas.module.css";
+import { resumirCaixa, rotuloOrigemCaixa } from "@/services/historicoEstornos.mjs";
 import {
   listarCaixa,
   criarMovimentacaoCaixa,
@@ -124,29 +125,14 @@ export default function CaixaPage() {
         item.tipo?.toLowerCase().includes(termo) ||
         item.descricao?.toLowerCase().includes(termo) ||
         descricaoVisual(item.descricao)?.toLowerCase().includes(termo) ||
-        item.forma_pagamento?.toLowerCase().includes(termo)
+        item.forma_pagamento?.toLowerCase().includes(termo) ||
+        item.status?.toLowerCase().includes(termo) ||
+        rotuloOrigemCaixa(item).toLowerCase().includes(termo)
       );
     });
   }, [movimentacoes, busca]);
 
-  const resumo = useMemo(() => {
-    const entradas = movimentacoes.reduce((soma, item) => {
-      if (item.tipo === "entrada") return soma + Number(item.valor || 0);
-      return soma;
-    }, 0);
-
-    const saidas = movimentacoes.reduce((soma, item) => {
-      if (item.tipo === "saida") return soma + Number(item.valor || 0);
-      return soma;
-    }, 0);
-
-    return {
-      entradas,
-      saidas,
-      saldo: entradas - saidas,
-      totalMovimentacoes: movimentacoes.length,
-    };
-  }, [movimentacoes]);
+  const resumo = useMemo(() => resumirCaixa(movimentacoes), [movimentacoes]);
 
   const inputStyle = {
     width: "100%",
@@ -213,7 +199,7 @@ export default function CaixaPage() {
         <div className={`${t.indicador} ${t.verde}`}><p>Entradas</p><strong>{formatarMoeda(resumo.entradas)}</strong></div>
         <div className={`${t.indicador} ${t.vermelho}`}><p>Saídas</p><strong>{formatarMoeda(resumo.saidas)}</strong></div>
         <div className={`${t.indicador} ${resumo.saldo >= 0 ? t.verde : t.vermelho}`}><p>Saldo atual</p><strong>{formatarMoeda(resumo.saldo)}</strong></div>
-        <div className={`${t.indicador} ${t.azul}`}><p>Movimentações</p><strong>{resumo.totalMovimentacoes}</strong></div>
+        <div className={`${t.indicador} ${t.azul}`}><p>Movimentações ativas</p><strong>{resumo.totalMovimentacoes}</strong></div>
       </section>
 
       <section
@@ -393,6 +379,8 @@ export default function CaixaPage() {
                   <th scope="col">Data</th>
                   <th scope="col">Tipo</th>
                   <th scope="col">Descrição</th>
+                  <th scope="col">Origem</th>
+                  <th scope="col">Status</th>
                   <th scope="col">Pagamento</th>
                   <th scope="col" className={t.numero}>Valor</th>
                 </tr>
@@ -404,12 +392,14 @@ export default function CaixaPage() {
                     <td className={t.fixo}>{formatarData(item.data)}</td>
                     <td><span className={`${t.etiqueta} ${item.tipo === "entrada" ? t.positivo : t.negativo}`}>{item.tipo?.toUpperCase()}</span></td>
                     <td className={t.descricao}>{descricaoVisual(item.descricao)}</td>
+                    <td>{rotuloOrigemCaixa(item)}</td>
+                    <td><span className={`${t.etiqueta} ${item.status === "ATIVO" ? t.positivo : t.negativo}`}>{item.status || "-"}</span></td>
                     <td className={t.fixo}>{String(item.forma_pagamento || "-").toLocaleUpperCase("pt-BR")}</td>
                     <td className={`${t.numero} ${t.fixo} ${t.valor} ${item.tipo === "entrada" ? t.textoVerde : t.textoVermelho}`}>{item.tipo === "entrada" ? "+" : "-"}{" "}{formatarMoeda(item.valor)}</td>
                   </tr>
                 ))}
                 {movimentacoesFiltradas.length === 0 && (
-                  <tr><td colSpan="6" className={t.vazio}>{carregando ? "Carregando movimentações..." : "Nenhuma movimentação encontrada."}</td></tr>
+                  <tr><td colSpan="8" className={t.vazio}>{carregando ? "Carregando movimentações..." : "Nenhuma movimentação encontrada."}</td></tr>
                 )}
               </tbody>
             </table>

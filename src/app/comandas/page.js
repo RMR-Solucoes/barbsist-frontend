@@ -1,7 +1,9 @@
 "use client";
 
+import DevolucaoIntegral from "@/components/devolucoes/DevolucaoIntegral";
 import AtribuicaoOperacional from "@/components/comissoes-v2/AtribuicaoOperacional";
 import {contextosComanda} from "@/services/comissaoV2Contexto.mjs";
+import { historicoOperacoes, operacaoAberta, rotuloStatusOperacao, rotuloTotalOperacao, resumirOperacoes } from "@/services/historicoEstornos.mjs";
 
 
 
@@ -170,7 +172,9 @@ export default function ComandasPage() {
       }
 
       const dadosComandas = await listarComandas();
-      setComandas(dadosComandas || []);
+      const lista = Array.isArray(dadosComandas) ? dadosComandas : [];
+      setComandas(lista);
+      setComandaSelecionada(atual => atual ? lista.find(item => item.id === atual.id) || null : null);
 
       const dadosServicos = await listarServicos();
       setServicos(dadosServicos || []);
@@ -241,7 +245,9 @@ export default function ComandasPage() {
   async function carregarComandas() {
     try {
       const dados = await listarComandas();
-      setComandas(dados || []);
+      const lista = Array.isArray(dados) ? dados : [];
+      setComandas(lista);
+      setComandaSelecionada(atual => atual ? lista.find(item => item.id === atual.id) || null : null);
     } catch (error) {
       console.error(error);
 
@@ -354,10 +360,12 @@ export default function ComandasPage() {
       );
       setPayerEmail(cliente?.email || "");
 
-      await carregarAssinaturaComanda(
-        id,
-        false
-      );
+      if (operacaoAberta(dados)) {
+        await carregarAssinaturaComanda(id, false);
+      } else {
+        setCartaoAberto(false);
+        setPixCobranca(null);
+      }
       return true;
     } catch (error) {
       console.error(error);
@@ -391,9 +399,22 @@ export default function ComandasPage() {
     ].some((valor) => String(valor).toLocaleLowerCase("pt-BR").includes(termo));
   }
 
-  function rotuloStatus(status) {
-    return { aberta: "Aberta", fechada: "Fechada", cancelada: "Cancelada" }[status] || status || "Não informado";
+  const rotuloStatus = rotuloStatusOperacao;
+
+  async function atualizarAposDevolucao(resultado) {
+    setMensagem(`Devolução da comanda #${resultado.origem_id} registrada.`);
+    setErro("");
+    try {
+      const [lista, estoque] = await Promise.all([listarComandas(), listarProdutos()]);
+      if (!Array.isArray(lista) || !Array.isArray(estoque)) throw Error();
+      setComandas(lista);
+      setProdutos(estoque);
+      setComandaSelecionada(atual => atual ? lista.find(c => c.id === atual.id) || null : null);
+    } catch {
+      setErro("Devolução registrada. Atualize a página para consultar o histórico e o estoque.");
+    }
   }
+
 
   async function atualizarComandaSelecionada(
     comandaId = comandaSelecionada?.id
@@ -422,6 +443,7 @@ export default function ComandasPage() {
 
 
   async function adicionarServico() {
+    if (!operacaoAberta(comandaSelecionada)) { setErro("Somente comandas abertas permitem esta operação."); return; }
     if (!comandaSelecionada) {
       setErro("Selecione uma comanda.");
       return;
@@ -480,6 +502,7 @@ export default function ComandasPage() {
 
 
   async function adicionarProduto() {
+    if (!operacaoAberta(comandaSelecionada)) { setErro("Somente comandas abertas permitem esta operação."); return; }
     if (!comandaSelecionada) {
       setErro("Selecione uma comanda.");
       return;
@@ -607,6 +630,7 @@ export default function ComandasPage() {
 
 
   async function adicionarMensalidadePlano() {
+    if (!operacaoAberta(comandaSelecionada)) { setErro("Somente comandas abertas permitem esta operação."); return; }
     const assinatura = assinaturaComanda?.assinatura;
     if (!comandaSelecionada || !assinatura?.id) {
       setErro("A comanda não possui uma assinatura disponível.");
@@ -638,6 +662,7 @@ export default function ComandasPage() {
 
 
   async function utilizarPlanoNoItem(item) {
+    if (!operacaoAberta(comandaSelecionada)) { setErro("Somente comandas abertas permitem esta operação."); return; }
     if (!comandaSelecionada) {
       setErro("Selecione uma comanda.");
       return;
@@ -727,6 +752,7 @@ export default function ComandasPage() {
   }
 
   async function utilizarPlanoNosItensElegiveis() {
+    if (!operacaoAberta(comandaSelecionada)) { setErro("Somente comandas abertas permitem esta operação."); return; }
   if (!comandaSelecionada) {
     setErro("Selecione uma comanda.");
     return;
@@ -947,6 +973,7 @@ export default function ComandasPage() {
   }
 
   async function processarCartao(formData) {
+    if (!operacaoAberta(comandaSelecionada)) { throw Error("Comanda não está aberta."); }
     try {
       setErro("");
       setProcessandoPagamento(true);
@@ -978,6 +1005,7 @@ export default function ComandasPage() {
   }
 
   async function cancelarPagamentoOnline() {
+    if (!operacaoAberta(comandaSelecionada)) { setErro("Somente comandas abertas permitem esta operação."); return; }
     if (!comandaSelecionada) return;
     if (!window.confirm(
       `Cancelar a cobrança online pendente da comanda #${comandaSelecionada.id}?`
@@ -999,6 +1027,7 @@ export default function ComandasPage() {
   }
 
   async function cancelarComandaSelecionada() {
+    if (!operacaoAberta(comandaSelecionada)) { setErro("Somente comandas abertas permitem esta operação."); return; }
     if (!comandaSelecionada) return;
     if (!window.confirm(
       `Cancelar a comanda #${comandaSelecionada.id}? Os itens serão desfeitos e o histórico será mantido.`
@@ -1021,7 +1050,7 @@ export default function ComandasPage() {
   }
 
   async function excluirComandaSelecionada() {
-    if (!comandaSelecionada) return;
+    if (!comandaSelecionada || !["aberta", "cancelada"].includes(comandaSelecionada.status)) return;
     const confirmacao = window.prompt(
       `Exclusão definitiva da comanda #${comandaSelecionada.id}. Digite EXCLUIR para confirmar.`
     );
@@ -1081,42 +1110,11 @@ export default function ComandasPage() {
   }
 
 
-  const resumo = useMemo(() => {
-    const abertas = comandas.filter(
-      (comanda) => comanda.status === "aberta"
-    );
-
-    const fechadas = comandas.filter(
-      (comanda) => comanda.status === "fechada"
-    );
-
-    const totalAberto = abertas.reduce(
-      (soma, comanda) =>
-        soma + Number(comanda.total || 0),
-      0
-    );
-
-    const totalFechado = fechadas.reduce(
-      (soma, comanda) =>
-        soma + Number(comanda.total || 0),
-      0
-    );
-
-    return {
-      abertas: abertas.length,
-      fechadas: fechadas.length,
-      totalAberto,
-      totalFechado,
-    };
-  }, [comandas]);
-
-
-  const abertas = comandas.filter((comanda) => comanda.status === "aberta");
-  const historico = comandas.filter((comanda) => comanda.status !== "aberta");
-  const canceladas = historico.filter((comanda) => comanda.status === "cancelada").length;
+  const resumo = useMemo(() => resumirOperacoes(comandas), [comandas]);
+  const abertas = comandas.filter(operacaoAberta);
+  const historico = historicoOperacoes(comandas);
   const abertasVisiveis = abertas.filter((comanda) => correspondeBusca(comanda, buscaComandas));
-  const historicoVisivel = historico.filter((comanda) =>
-    (filtroHistorico === "todas" || comanda.status === filtroHistorico) &&
+  const historicoVisivel = historicoOperacoes(comandas, filtroHistorico).filter((comanda) =>
     correspondeBusca(comanda, buscaHistorico)
   );
 
@@ -1390,11 +1388,11 @@ export default function ComandasPage() {
           <span className={visual.historicoIcone} aria-hidden="true">↶</span>
           <span className={visual.historicoTexto}>
             <strong>Histórico de comandas</strong>
-            <span>Consulte comandas fechadas e canceladas.</span>
+            <span>Consulte comandas fechadas, canceladas e estornadas.</span>
           </span>
           <span className={visual.historicoResumo}>
             <strong>{historico.length} registros</strong>
-            <span>{resumo.fechadas} fechadas · {canceladas} canceladas</span>
+            <span>{resumo.fechadas} fechadas · {resumo.canceladas} canceladas · {resumo.estornadas} estornadas</span>
           </span>
           <span className={visual.historicoAcao}>
             {mostrarHistorico ? "Voltar às abertas" : "Consultar histórico"} {mostrarHistorico ? "↑" : "→"}
@@ -1473,6 +1471,7 @@ export default function ComandasPage() {
                 <option value="todas">Todos os status</option>
                 <option value="fechada">Fechadas</option>
                 <option value="cancelada">Canceladas</option>
+                <option value="estornada">Estornadas</option>
               </select>
               <input className={t.busca} aria-label="Pesquisar histórico de comandas"
                 placeholder="Pesquisar cliente, barbeiro ou ID..."
@@ -1487,7 +1486,7 @@ export default function ComandasPage() {
               <thead>
                 <tr>
                   <th>ID</th><th>Cliente</th><th>Barbeiro</th><th>Status</th>
-                  <th>Abertura</th><th className={t.numero}>Total</th><th>Ações</th>
+                  <th>Abertura</th><th className={t.numero}>Total registrado</th><th>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -1496,7 +1495,7 @@ export default function ComandasPage() {
                     <td className={t.id}>{comanda.id}</td>
                     <td className={t.descricao}><strong>{comanda.cliente_nome || "Cliente avulso"}</strong></td>
                     <td>{comanda.barbeiro_nome || "-"}</td>
-                    <td><span className={`${t.etiqueta} ${comanda.status === "fechada" ? t.positivo : comanda.status === "cancelada" ? t.negativo : visual.neutra}`}>{rotuloStatus(comanda.status)}</span></td>
+                    <td><span className={`${t.etiqueta} ${comanda.status === "fechada" ? t.positivo : ["cancelada", "estornada"].includes(comanda.status) ? t.negativo : visual.neutra}`}>{rotuloStatus(comanda.status)}</span></td>
                     <td className={t.fixo}>{formatarData(comanda.data_abertura)}</td>
                     <td className={`${t.numero} ${t.fixo} ${t.valor}`}>{formatarMoeda(comanda.total)}</td>
                     <td><button type="button" className={visual.ver} disabled={processandoPagamento}
@@ -1556,7 +1555,7 @@ export default function ComandasPage() {
 
               <p>
                 <strong>Status:</strong>{" "}
-                {comandaSelecionada.status?.toUpperCase()}
+                {rotuloStatusOperacao(comandaSelecionada.status)}
               </p>
 
               <p>
@@ -1568,13 +1567,13 @@ export default function ComandasPage() {
 
               <hr style={{ margin: "15px 0" }} />
 
-              {carregandoAssinatura && (
+              {operacaoAberta(comandaSelecionada) && carregandoAssinatura && (
                 <p style={{ color: "#6b7280" }}>
                   Consultando assinatura...
                 </p>
               )}
 
-              {!carregandoAssinatura &&
+              {operacaoAberta(comandaSelecionada) && !carregandoAssinatura &&
                 assinaturaComanda?.possui_assinatura &&
                 assinatura && (
                   <div
@@ -1637,7 +1636,7 @@ export default function ComandasPage() {
                   </div>
                 )}
 
-              {!carregandoAssinatura &&
+              {operacaoAberta(comandaSelecionada) && !carregandoAssinatura &&
                 assinaturaComanda &&
                 !assinaturaComanda.possui_assinatura && (
                   <div
@@ -1860,10 +1859,11 @@ export default function ComandasPage() {
 
 
 
-              <AtribuicaoOperacional contextos={contextosComanda(comandaSelecionada)} />
+              {operacaoAberta(comandaSelecionada) &&
+                <AtribuicaoOperacional contextos={contextosComanda(comandaSelecionada)} />}
 
               <h2>
-                Total a pagar:{" "}
+                {operacaoAberta(comandaSelecionada) ? "Total a pagar" : rotuloTotalOperacao(comandaSelecionada)}:{" "}
                 {formatarMoeda(
                   comandaSelecionada.total
                 )}
@@ -2210,6 +2210,17 @@ export default function ComandasPage() {
                 </div>
               )}
 
+              <DevolucaoIntegral tipo="COMANDA" operacao={comandaSelecionada} onConcluido={atualizarAposDevolucao}/>
+
+              {comandaSelecionada.status === "estornada" && (
+                <div role="status" style={{ background: "#fef2f2", color: "#991b1b", borderRadius: "8px", padding: "14px", marginTop: "15px" }}>
+                  <strong>Comanda estornada.</strong>
+                  <p>O valor e os itens originais permanecem no histórico. Esta comanda não permite novas operações.</p>
+                  <p><strong>Pagamento original:</strong>{" "}{formatarPagamento(comandaSelecionada.forma_pagamento)}</p>
+                  <p><strong>Fechamento original:</strong>{" "}{formatarData(comandaSelecionada.data_fechamento)}</p>
+                </div>
+              )}
+
               {comandaSelecionada.status === "cancelada" && (
                 <div style={{ marginTop: "15px" }}>
                   <div style={{ background: "#f3f4f6", borderRadius: "8px", padding: "14px" }}>
@@ -2232,7 +2243,7 @@ export default function ComandasPage() {
         </aside>
       </section>
 
-      {cartaoAberto && comandaSelecionada && (
+      {cartaoAberto && operacaoAberta(comandaSelecionada) && (
         <div style={{
           position: "fixed", inset: 0, zIndex: 1000,
           background: "rgba(0,0,0,0.55)", display: "flex",
@@ -2258,7 +2269,7 @@ export default function ComandasPage() {
         </div>
       )}
 
-      {pixCobranca && (
+      {pixCobranca && operacaoAberta(comandaSelecionada) && (
         <div style={{
           position: "fixed", inset: 0, zIndex: 1000,
           background: "rgba(0,0,0,0.55)", display: "flex",

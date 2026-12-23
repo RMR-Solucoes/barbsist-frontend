@@ -1,0 +1,15 @@
+.painel { border: 1px solid #d6dbe4; border-radius: 12px; padding: 16px; margin: 16px 0; background: #fff; color: #182230; font-size: 14px; }
+.painel h3 { font-size: 16px; margin: 0 0 10px; }
+.painel p { margin: 8px 0; line-height: 1.5; }
+.formulario { display: grid; gap: 12px; }
+.formulario label { display: grid; gap: 6px; font-weight: 600; }
+.formulario input:not([type=checkbox]), .formulario textarea { box-sizing: border-box; width: 100%; border: 1px solid #aeb7c5; border-radius: 8px; padding: 10px; font: inherit; color: inherit; background: #fff; }
+.formulario .check { display: flex; align-items: flex-start; gap: 9px; font-weight: 500; }
+.check input { width: 18px; height: 18px; flex: 0 0 18px; margin: 1px 0 0; }
+.acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.secundario, .confirmar { border: 1px solid transparent; border-radius: 8px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.secundario { background: #edf0f4; color: #182230; border-color: #d6dbe4; }
+.confirmar { background: #9b2727; color: white; }
+.secundario:disabled,.confirmar:disabled { opacity: .5; cursor: not-allowed; }
+.painel :is(button,input,textarea):focus-visible { outline: 3px solid #93b4fa; outline-offset: 2px; }
+.aviso { color: #735412; background: #fff7e6; padding: 10px; border-radius: 8px; }
