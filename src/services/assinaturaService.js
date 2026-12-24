@@ -15,6 +15,11 @@ export async function buscarAssinaturasCliente(clienteId) {
   return response.data;
 }
 
+export async function consultarRenovacaoManual(id) {
+  const response = await api.get(`/planos/assinaturas/${id}/renovar`);
+  return response.data;
+}
+
 export async function renovarAssinatura(id, dados) {
   const response = await api.put(`/planos/assinaturas/${id}/renovar`, dados);
   return response.data;

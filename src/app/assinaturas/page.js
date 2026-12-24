@@ -4,7 +4,8 @@ import AtribuicaoOperacional, {useAtribuicaoV2Disponivel} from "@/components/com
 import {contextoAssinatura} from "@/services/comissaoV2Contexto.mjs";
 import {useAuth} from "@/contexts/AuthContext";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FORMAS_RENOVACAO_MANUAL, validarCotacaoRenovacao, montarConfirmacaoRenovacao } from "@/services/renovacaoManual.mjs";
 import {
   CardPayment,
   initMercadoPago,
@@ -16,6 +17,7 @@ import {
   listarAssinaturas,
   criarAssinatura,
   renovarAssinatura,
+  consultarRenovacaoManual,
   suspenderAssinatura,
   reativarAssinatura,
   listarPagamentosAssinatura,
@@ -74,6 +76,18 @@ export default function AssinaturasPage() {
   const [assinaturaVencimento, setAssinaturaVencimento] = useState(null);
   const [novoDiaVencimento, setNovoDiaVencimento] = useState("");
   const [vencimentoCarregando, setVencimentoCarregando] = useState(false);
+  const [assinaturaRenovacao, setAssinaturaRenovacao] = useState(null);
+  const [cotacaoRenovacao, setCotacaoRenovacao] = useState(null);
+  const [formaRenovacao, setFormaRenovacao] = useState("");
+  const [recebimentoConfirmado, setRecebimentoConfirmado] = useState(false);
+  const [renovacaoConsultando, setRenovacaoConsultando] = useState(false);
+  const [renovacaoEnviando, setRenovacaoEnviando] = useState(false);
+  const [erroRenovacao, setErroRenovacao] = useState("");
+  const [renovacaoBloqueada, setRenovacaoBloqueada] = useState(false);
+  const renovacaoEmCurso = useRef(false);
+  const payloadRenovacao = montarConfirmacaoRenovacao(
+    cotacaoRenovacao, assinaturaRenovacao?.id, formaRenovacao, recebimentoConfirmado
+  );
   useEffect(() => {
     carregarDados();
     carregarMercadoPago();
@@ -179,27 +193,71 @@ export default function AssinaturasPage() {
     }
   }
 
-    async function renovar(assinatura) {
-        if (!confirm("Deseja renovar esta assinatura?")) return;
-
-        try {
-            await renovarAssinatura(assinatura.id, {
-            forma_pagamento: "PIX",
-            observacoes: "Renovação realizada pelo sistema",
-            });
-
-            setMensagem("Assinatura renovada com sucesso.");
-            setErro("");
-            setMenuAbertoId(null);
-            await carregarDados();
-        } catch (error) {
-            console.error(error);
-            setErro(
-              error?.response?.data?.detail ||
-                "Erro ao renovar assinatura."
-            );
+    async function abrirRenovacao(assinatura) {
+      if (renovacaoEmCurso.current) return;
+      renovacaoEmCurso.current = true;
+      setMenuAbertoId(null);
+      setMensagem("");
+      setErro("");
+      setAssinaturaRenovacao(assinatura);
+      setCotacaoRenovacao(null);
+      setFormaRenovacao("");
+      setRecebimentoConfirmado(false);
+      setErroRenovacao("");
+      setRenovacaoBloqueada(false);
+      setRenovacaoConsultando(true);
+      try {
+        const cotacao = await consultarRenovacaoManual(assinatura.id);
+        if (!validarCotacaoRenovacao(cotacao, assinatura.id)) {
+          throw new Error("Dados da renovação inválidos.");
         }
-        }
+        setCotacaoRenovacao(cotacao);
+      } catch (error) {
+        const detalhe = error?.response?.data?.detail;
+        setErroRenovacao(typeof detalhe === "string" ? detalhe :
+          "Não foi possível consultar a renovação. Nenhum pagamento foi registrado por esta consulta.");
+      } finally {
+        renovacaoEmCurso.current = false;
+        setRenovacaoConsultando(false);
+      }
+    }
+
+    function fecharRenovacao() {
+      if (renovacaoEmCurso.current) return;
+      setAssinaturaRenovacao(null);
+      setCotacaoRenovacao(null);
+      setFormaRenovacao("");
+      setRecebimentoConfirmado(false);
+      setErroRenovacao("");
+    }
+
+    async function confirmarRenovacao() {
+      if (renovacaoEmCurso.current || renovacaoBloqueada || !payloadRenovacao) return;
+      renovacaoEmCurso.current = true;
+      setRenovacaoEnviando(true);
+      setErroRenovacao("");
+      try {
+        await renovarAssinatura(assinaturaRenovacao.id, payloadRenovacao);
+        setAssinaturaRenovacao(null);
+        setCotacaoRenovacao(null);
+        setFormaRenovacao("");
+        setRecebimentoConfirmado(false);
+        setMensagem("Pagamento registrado e assinatura renovada com sucesso.");
+        await carregarDados();
+      } catch (error) {
+        // Não reenviar em caso de resposta incerta: a operação pode ter sido gravada.
+        setRenovacaoBloqueada(true);
+        setRecebimentoConfirmado(false);
+        const detalhe = error?.response?.data?.detail;
+        setErroRenovacao(
+          (typeof detalhe === "string" ? detalhe + " " : "Resultado da renovação não confirmado. ") +
+          "Consulte o histórico da assinatura e o Caixa antes de tentar novamente."
+        );
+      } finally {
+        renovacaoEmCurso.current = false;
+        setRenovacaoEnviando(false);
+      }
+    }
 
         async function suspender(assinatura) {
         if (!confirm("Deseja suspender esta assinatura?")) return;
@@ -842,7 +900,7 @@ export default function AssinaturasPage() {
 
                                 <button
                                     style={itemMenu}
-                                    onClick={() => renovar(assinatura)}
+                                    onClick={() => abrirRenovacao(assinatura)}
                                 >
                                     Renovar
                                 </button>
@@ -987,6 +1045,67 @@ historicoAberto && (
 )
 }
        
+      {assinaturaRenovacao && (
+        <div style={overlayModal}>
+          <div role="dialog" aria-modal="true" aria-labelledby="titulo-renovacao"
+               style={{ ...modalGrande, width: "540px", maxHeight: "90vh", overflowY: "auto" }}>
+            <div style={cabecalhoModal}>
+              <h2 id="titulo-renovacao">Renovar assinatura</h2>
+              <button type="button" style={botaoFechar} aria-label="Fechar"
+                onClick={fecharRenovacao} disabled={renovacaoConsultando || renovacaoEnviando}>
+                X
+              </button>
+            </div>
+            <p><strong>Cliente:</strong> {buscarNomeCliente(assinaturaRenovacao.cliente_id)}</p>
+            {renovacaoConsultando && <p role="status">Consultando valor da renovação...</p>}
+            {erroRenovacao && <div role="alert" style={mensagemErro}>{erroRenovacao}</div>}
+            {cotacaoRenovacao && (
+              <>
+                <p><strong>Plano:</strong> {buscarNomePlano(cotacaoRenovacao.plano_id)}</p>
+                <p style={{ fontSize: 20, fontWeight: 700 }}>
+                  Valor a registrar: {Number(cotacaoRenovacao.valor).toLocaleString("pt-BR", {
+                    style: "currency", currency: "BRL"
+                  })}
+                </p>
+                <label htmlFor="forma-renovacao">Forma de pagamento recebido</label>
+                <select id="forma-renovacao" style={campo} value={formaRenovacao}
+                  disabled={renovacaoEnviando || renovacaoBloqueada}
+                  onChange={(e) => {
+                    setFormaRenovacao(e.target.value);
+                    setRecebimentoConfirmado(false);
+                  }}>
+                  <option value="">Selecione a forma de pagamento</option>
+                  {FORMAS_RENOVACAO_MANUAL.map((item) => (
+                    <option key={item.valor} value={item.valor}>{item.rotulo}</option>
+                  ))}
+                </select>
+                <label style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: 18 }}>
+                  <input type="checkbox" checked={recebimentoConfirmado}
+                    disabled={!formaRenovacao || renovacaoEnviando || renovacaoBloqueada}
+                    onChange={(e) => setRecebimentoConfirmado(e.target.checked)} />
+                  Confirmo que o pagamento foi recebido integralmente.
+                </label>
+                <p style={{ color: "#4b5563", fontSize: 14 }}>
+                  Para gerar uma cobrança online, use Cobrar via PIX ou Cobrar com cartão.
+                </p>
+              </>
+            )}
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}>
+              <button type="button" style={{ ...botaoPrincipal, background: "#e5e7eb", color: "#111827" }}
+                disabled={renovacaoConsultando || renovacaoEnviando} onClick={fecharRenovacao}>
+                Cancelar
+              </button>
+              <button type="button"
+                style={{ ...botaoPrincipal, opacity: !payloadRenovacao || renovacaoBloqueada || renovacaoEnviando ? 0.5 : 1 }}
+                disabled={!payloadRenovacao || renovacaoConsultando || renovacaoEnviando || renovacaoBloqueada}
+                onClick={confirmarRenovacao}>
+                {renovacaoEnviando ? "Registrando..." : "Confirmar e renovar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
    {modalTrocaPlano && assinaturaTroca && (
   <div style={overlayModal}>
     <div style={modalGrande}>
