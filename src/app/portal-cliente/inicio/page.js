@@ -1,4 +1,5 @@
 "use client";
+import PushControle from "@/components/PushControle";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -341,6 +342,7 @@ export default function Inicio() {
     return (
       <main className="min-h-screen bg-slate-100 p-4 md:p-8"><div className="mx-auto max-w-5xl">
         <header className="flex items-center justify-between gap-4 rounded-2xl bg-slate-950 p-6 text-white"><div><p className="text-sm text-blue-300">{perfil.barbearia_nome}</p><h1 className="text-2xl font-bold">Olá, {perfil.nome}</h1></div><button onClick={sair} className="rounded-lg border px-4 py-2 hover:bg-white hover:text-slate-950">Sair</button></header>
+        <PushControle tipo="cliente" dono={String(perfil.barbearia_id)+":"+String(perfil.cliente_id)}/>
         <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{cards.map((card) => <button key={card.id} type="button" onClick={() => card.id === "agendamento" ? abrirAgendamento() : setSecao(card.id)} className={`rounded-xl border p-5 text-left shadow transition hover:-translate-y-0.5 hover:shadow-lg ${card.cor}`}><p className={`text-sm font-semibold ${card.destaque}`}>{card.titulo}</p><h2 className="mt-2 text-lg font-bold text-slate-950">{card.texto}</h2><p className="mt-2 text-sm text-slate-600">{card.detalhe}</p><span className={`mt-4 inline-block text-sm font-semibold ${card.destaque}`}>Acessar →</span></button>)}</section>
       </div></main>
     );

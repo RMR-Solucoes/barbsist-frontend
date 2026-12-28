@@ -96,7 +96,8 @@ export async function criarAgendamentoOnline(
     dados,
     opcoes
   );
-  return response.data;
+  const capacidade = response.headers?.["x-barbsist-push-token"];
+  return capacidade ? { ...response.data, push_capacidade: capacidade } : response.data;
 }
 
 

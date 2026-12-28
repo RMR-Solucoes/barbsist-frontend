@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { salvarToken } from "@/services/authStorage";
 import { sairContextoBarbearia } from "@/services/adminPlataformaService";
 import SinoNotificacoes from "./SinoNotificacoes";
+import { PushEquipe } from "./PushControle";
 import AtalhosFinanceiros from "./AtalhosFinanceiros";
 import AtalhosSistema from "./AtalhosSistema";
 import AtalhosCadastros from "./AtalhosCadastros";
@@ -325,6 +326,7 @@ export default function LayoutAdmin({ children }) {
         )}
         <div className={styles.controlesCabecalho}>
           <SinoNotificacoes usuario={usuario} />
+          <PushEquipe usuario={usuario} />
           {pathname === "/dashboard" && (
             <div
               id="barbsist-dashboard-graficos-slot"

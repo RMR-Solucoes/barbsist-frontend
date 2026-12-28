@@ -1,4 +1,5 @@
 "use client";
+import PushControle, { PushGuestRevogar } from "@/components/PushControle";
 import { numeroWhatsAppBrasil } from "../../utils/telefoneBrasil";
 
 import { useEffect, useMemo, useState } from "react";
@@ -528,9 +529,11 @@ export default function AgendamentoOnlinePage() {
         )}
 
   
+        <PushGuestRevogar/>
         {abaAtiva === "agendar" && agendamentoConfirmado && (
           <div style={cardStyle}>
             <h2 style={{ color: "#166534" }}>✅ Agendamento confirmado</h2>
+            {agendamentoConfirmado.agendamento?.push_capacidade && <PushControle tipo="reserva" dono="reserva-local" capacidade={agendamentoConfirmado.agendamento.push_capacidade}/>}
 
             <ResumoLinha titulo="Cliente" valor={agendamentoConfirmado.cliente} />
             <ResumoLinha titulo="Serviço" valor={agendamentoConfirmado.servico} />

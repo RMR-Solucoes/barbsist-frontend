@@ -1,4 +1,5 @@
 "use client";
+import PushControle, { PushGuestRevogar } from "@/components/PushControle";
 
 import { numeroWhatsAppBrasil } from "../../utils/telefoneBrasil";
 
@@ -575,13 +576,15 @@ export default function AgendamentoOnlinePage() {
       }
     }
 
-    await criarAgendamentoOnline(
+    const reservaCriada = await criarAgendamentoOnline(
       barbeariaSlug,
       dados,
       usaPlano ? tokenReserva : null
     );
 
     setAgendamentoConfirmado({
+        push_capacidade: reservaCriada?.push_capacidade || null,
+        push_cliente: usaPlano ? String(perfilAutenticado.barbearia_id)+":"+String(perfilAutenticado.cliente_id) : null,
         cliente: usaPlano
           ? perfilAutenticado.nome
           : cliente.nome,
@@ -804,26 +807,10 @@ async function cancelarAgendamento(agendamento) {
   function abrirWhatsApp() {
     if (!agendamentoConfirmado) return;
 
-    const mensagemWhatsapp = [
-      "Ol\u00e1! Realizei um agendamento na barbearia e gostaria de entrar em contato.",
-      "",
-      `Cliente: ${agendamentoConfirmado.cliente}`,
-      `Servi\u00e7o: ${agendamentoConfirmado.servico}`,
-      `Barbeiro: ${agendamentoConfirmado.barbeiro}`,
-      `Data: ${formatarData(agendamentoConfirmado.data)}`,
-      `Hor\u00e1rio: ${agendamentoConfirmado.horario}`,
-      `Protocolo: ${agendamentoConfirmado.protocolo}`,
-      "",
-      "Obrigado!"
-    ].join("\n");
-
-    const telefoneBarbearia = numeroWhatsAppBrasil(
-      barbearia?.telefone_whatsapp
-    );
-
-    const url = telefoneBarbearia
-      ? `https://wa.me/${telefoneBarbearia}?text=${encodeURIComponent(mensagemWhatsapp)}`
-      : `https://wa.me/?text=${encodeURIComponent(mensagemWhatsapp)}`;
+    const mensagemWhatsapp = `Olá, ${barbearia?.nome || "barbearia"}! Realizei um agendamento pelo BarbSist e gostaria de entrar em contato.`;
+    const telefoneBarbearia = numeroWhatsAppBrasil(barbearia?.telefone_whatsapp);
+    if (!telefoneBarbearia) return;
+    const url = `https://wa.me/${telefoneBarbearia}?text=${encodeURIComponent(mensagemWhatsapp)}`;
 
     window.open(url, "_blank", "noopener,noreferrer");
   }
@@ -1038,6 +1025,9 @@ if (agendamentoConfirmado) {
           </p>
         </div>
 
+        {agendamentoConfirmado.push_cliente ?
+          <PushControle tipo="cliente" dono={agendamentoConfirmado.push_cliente}/> :
+          agendamentoConfirmado.push_capacidade && <PushControle tipo="reserva" dono="reserva-local" capacidade={agendamentoConfirmado.push_capacidade} barbeariaSlug={barbeariaSlug}/>}
         <div className={styles.acoesConfirmacao}>
           <button
             type="button"
@@ -1052,7 +1042,7 @@ if (agendamentoConfirmado) {
             Novo Agendamento
           </button>
 
-          <button
+          {numeroWhatsAppBrasil(barbearia?.telefone_whatsapp) && <button
             type="button"
             className={styles.botaoPrincipal}
             onClick={abrirWhatsApp}
@@ -1062,8 +1052,8 @@ if (agendamentoConfirmado) {
               background: "#16a34a",
             }}
           >
-            WhatsApp
-          </button>
+            Falar com a barbearia pelo WhatsApp
+          </button>}
         </div>
       </section>
     </main>
@@ -1073,6 +1063,7 @@ if (agendamentoConfirmado) {
 return (
   <main className={styles.pagina}>
     <section className={styles.container}>
+      <PushGuestRevogar/>
       {origemPortal && (
         <div style={{ marginBottom: "18px" }}>
           <button

@@ -17,6 +17,7 @@ export function salvarToken(token) {
   }
 
   window.sessionStorage.setItem(TOKEN_KEY, token);
+  void import("./pushService").then(m=>m.reconciliarContextoPush("equipe",token)).catch(()=>{});
 
   // Remove o armazenamento antigo compartilhado entre as abas.
   window.localStorage.removeItem(TOKEN_KEY);
@@ -27,6 +28,8 @@ export function removerToken() {
     return;
   }
 
+  const anterior = window.sessionStorage.getItem(TOKEN_KEY);
+  if (anterior) void import("./pushService").then(m=>m.desativarPushLocal("equipe",anterior)).catch(()=>{});
   window.sessionStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(TOKEN_KEY);
 }

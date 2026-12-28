@@ -1,4 +1,5 @@
 "use client";
+import ComunicacaoInstitucional from "@/components/ComunicacaoInstitucional";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -33,6 +34,7 @@ export default function AdminPlataformaPage() {
   return (
     <main style={{ padding: 30, background: "#f8fafc", minHeight: "100vh" }}>
       <h1>Admin — Plataforma BarbSist</h1>
+      <ComunicacaoInstitucional/>
       <p style={{ color: "#64748b" }}>
         Administração global da plataforma SaaS.
       </p>

@@ -15,6 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata = {
   metadataBase: new URL("https://www.barbsist.com.br"),
+  manifest: "/barbsist-push.webmanifest",
   verification: {
     other: {
       "facebook-domain-verification": "kmjzio5qj3197upjh662jk3gwat77i",

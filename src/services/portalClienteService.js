@@ -6,9 +6,18 @@ const ESCOPO_PORTAL_CLIENTE = "portal-cliente";
 
 export function salvarBarbeariaPortal(slug) { if (typeof window !== "undefined" && slug) localStorage.setItem(SLUG_KEY, slug); }
 export function obterBarbeariaPortal() { return typeof window === "undefined" ? null : localStorage.getItem(SLUG_KEY); }
-export function salvarTokenCliente(token) { if (typeof window !== "undefined") localStorage.setItem(TOKEN_KEY, token); }
+export function salvarTokenCliente(token) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(TOKEN_KEY,token);
+  void import("./pushService").then(m=>m.reconciliarContextoPush("cliente",token)).catch(()=>{});
+}
 export function obterTokenCliente() { return typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY); }
-export function sairPortalCliente() { if (typeof window !== "undefined") localStorage.removeItem(TOKEN_KEY); }
+export function sairPortalCliente() {
+  if (typeof window === "undefined") return;
+  const anterior=localStorage.getItem(TOKEN_KEY);
+  if (anterior) void import("./pushService").then(m=>m.desativarPushLocal("cliente",anterior)).catch(()=>{});
+  localStorage.removeItem(TOKEN_KEY);
+}
 function configPortalPublico() { return { barbSistEscopoAutenticacao: ESCOPO_PORTAL_CLIENTE }; }
 function configCliente() { return { ...configPortalPublico(), headers: { Authorization: `Bearer ${obterTokenCliente()}` } }; }
 

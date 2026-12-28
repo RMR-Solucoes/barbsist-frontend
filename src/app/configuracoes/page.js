@@ -1,4 +1,5 @@
 "use client";
+import ComunicacaoBarbearia from "@/components/ComunicacaoBarbearia";
 
 import { useEffect, useState } from "react";
 import api from "@/services/api";
@@ -1450,6 +1451,7 @@ const estadosBrasil = [
       </div>
     </div>
 
+    <ComunicacaoBarbearia barbearia={barbearia} linkAgendamento={linkAgendamento}/>
     <div style={{ ...cardStyle, maxWidth: "1000px" }}>
       <h3 style={{ marginTop: 0 }}>Dados cadastrais</h3>
 
