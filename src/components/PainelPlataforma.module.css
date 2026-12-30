@@ -1,0 +1,31 @@
+.shell {max-width:1320px;margin:0 auto;padding:clamp(16px,3vw,28px);color:#0f172a;min-width:0}
+.hero {background:linear-gradient(120deg,#0f172a,#1e3a5f);color:white;border-radius:18px;padding:clamp(20px,4vw,36px);margin-bottom:22px}
+.hero h1 {font-weight:800;font-size:clamp(24px,4vw,34px);margin:0 0 8px;color:white}
+.hero p {color:#dbeafe;margin:0;line-height:1.55}
+.title {font-size:20px;font-weight:750;margin:0 0 14px}
+.sub {font-size:14px;color:#475569;line-height:1.55;margin:0 0 12px}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin:0 0 22px}
+.two {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-bottom:22px}
+.card {min-width:0;background:#fff;border:1px solid #dbe4ee;border-radius:14px;padding:18px;box-sizing:border-box}
+.metric {font-size:30px;font-weight:800;line-height:1.2;margin:8px 0;overflow-wrap:anywhere}
+.link {display:block;color:#0f172a;text-decoration:none;font-weight:700}
+.link:hover {color:#1d4ed8;border-color:#93c5fd}
+.btn,.secondary {min-height:42px;border-radius:9px;font:inherit;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:10px 15px;cursor:pointer;text-decoration:none;border:1px solid transparent;text-align:center}
+.btn {background:#166534;color:white;border-color:#166534}
+.secondary {background:#fff;color:#1d4ed8;border-color:#93c5fd}
+.btn:disabled,.secondary:disabled {opacity:.55;cursor:not-allowed}
+.actions {display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.label {display:block;font-weight:650;margin:10px 0 6px}
+.field {width:100%;box-sizing:border-box;font:inherit;padding:11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;min-height:42px}
+.success,.error {border:1px solid;border-radius:8px;padding:11px;line-height:1.5;overflow-wrap:anywhere}
+.success {background:#dcfce7;color:#166534;border-color:#86efac}
+.error {background:#fff1f2;color:#9f1239;border-color:#fecdd3}
+.barLabel {display:flex;justify-content:space-between;gap:10px;font-size:14px;margin:12px 0 5px}
+.track {height:11px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+.fill {height:100%;border-radius:999px;min-width:0}
+.faq {border-bottom:1px solid #e2e8f0;padding:14px 0}
+.faq summary {font-weight:700;cursor:pointer;line-height:1.45}
+.faq p {color:#334155;line-height:1.6;margin:10px 0 0}
+.badge {display:inline-block;padding:5px 10px;border-radius:999px;background:#dcfce7;color:#166534;font-size:13px;font-weight:700}
+.shell :is(a,button,select,input,textarea,summary):focus-visible {outline:3px solid #60a5fa;outline-offset:2px}
+@media(max-width:480px){.card{padding:14px}.actions>*{max-width:100%}.metric{font-size:26px}}

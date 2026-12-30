@@ -1,240 +1,66 @@
 "use client";
-import ComunicacaoInstitucional from "@/components/ComunicacaoInstitucional";
-
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { obterResumoPlataforma } from "@/services/adminPlataformaService";
+import {useEffect,useState} from "react";
+import {useAuth} from "@/contexts/AuthContext";
+import {obterResumoPlataforma,listarBarbearias} from "@/services/adminPlataformaService";
+import ComunicacaoInstitucional from "@/components/ComunicacaoInstitucional";
+import {count,money,shopList,byUF} from "@/utils/barbsistMetricasPlataforma";
+import S from "@/components/PainelPlataforma.module.css";
 
-export default function AdminPlataformaPage() {
-  const [dados, setDados] = useState(null);
-  const [erro, setErro] = useState("");
-
-  useEffect(() => {
-    obterResumoPlataforma()
-      .then(setDados)
-      .catch((e) =>
-        setErro(
-          e?.response?.data?.detail ||
-            "Acesso negado ou erro ao carregar o resumo da plataforma."
-        )
-      );
-  }, []);
-
-  const areas = [
-    ["Barbearias", "/admin-plataforma/barbearias", "🏪"],
-    ["Planos SaaS", "/admin-plataforma/planos", "📦"],
-    ["Assinaturas SaaS", "/admin-plataforma/assinaturas", "🧾"],
-    ["Pagamentos", "/admin-plataforma/pagamentos", "💰"],
-    ["Financeiro", "/admin-plataforma/financeiro", "\uD83D\uDCC8"],
-    ["Parceiros", "/admin-plataforma/parceiros", "\uD83E\uDD1D"],
-    ["Auditoria", "/admin-plataforma/auditoria", "🧭"],
-    ["Mercado Pago", "/admin-plataforma/mercado-pago", "💳"],
-  ];
-
-  return (
-    <main style={{ padding: 30, background: "#f8fafc", minHeight: "100vh" }}>
-      <h1>Admin — Plataforma BarbSist</h1>
-      <ComunicacaoInstitucional/>
-      <p style={{ color: "#64748b" }}>
-        Administração global da plataforma SaaS.
-      </p>
-
-      {erro ? (
-        <div style={{ color: "#991b1b", margin: "18px 0" }}>{erro}</div>
-      ) : null}
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))",
-          gap: 14,
-          margin: "24px 0",
-        }}
-      >
-        {areas.map(([titulo, href, icone]) => (
-          <Link
-            key={href}
-            href={href}
-            style={{
-              textDecoration: "none",
-              color: "#0f172a",
-              background: "#fff",
-              border: "1px solid #e2e8f0",
-              borderRadius: 14,
-              padding: 18,
-              boxShadow: "0 8px 22px rgba(15,23,42,.05)",
-            }}
-          >
-            <div style={{ fontSize: 30 }}>{icone}</div>
-            <strong>{titulo}</strong>
-          </Link>
-        ))}
-      </div>
-
-      <section
-        style={{
-          background: "#fff",
-          border: "1px solid #e2e8f0",
-          borderRadius: 14,
-          padding: 20,
-          marginTop: 24,
-          boxShadow: "0 6px 18px rgba(15,23,42,.04)",
-        }}
-      >
-        <h2
-          style={{
-            marginTop: 0,
-            marginBottom: 18,
-            fontSize: 20,
-          }}
-        >
-          Resumo da plataforma
-        </h2>
-
-        {!dados ? (
-          <div style={{ color: "#64748b" }}>
-            Carregando resumo...
-          </div>
-        ) : (
-          <>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(190px, 1fr))",
-                gap: 14,
-                marginBottom: 18,
-              }}
-            >
-              <div
-                style={{
-                  border: "1px solid #e2e8f0",
-                  borderRadius: 12,
-                  padding: 16,
-                  background: "#f8fafc",
-                }}
-              >
-                <div style={{ color: "#64748b" }}>
-                  Barbearias
-                </div>
-                <div
-                  style={{
-                    fontSize: 28,
-                    fontWeight: 700,
-                    marginTop: 6,
-                  }}
-                >
-                  {dados?.barbearias?.total ?? 0}
-                </div>
-                <div
-                  style={{
-                    color: "#475569",
-                    fontSize: 13,
-                    marginTop: 6,
-                  }}
-                >
-                  Ativas: {dados?.barbearias?.ativas ?? 0}
-                  {" | "}
-                  Inativas: {dados?.barbearias?.inativas ?? 0}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  border: "1px solid #e2e8f0",
-                  borderRadius: 12,
-                  padding: 16,
-                  background: "#f8fafc",
-                }}
-              >
-                <div style={{ color: "#64748b" }}>
-                  Assinaturas SaaS
-                </div>
-                <div
-                  style={{
-                    fontSize: 28,
-                    fontWeight: 700,
-                    marginTop: 6,
-                  }}
-                >
-                  {dados?.assinaturas_saas?.total ?? 0}
-                </div>
-                <div
-                  style={{
-                    color: "#475569",
-                    fontSize: 13,
-                    marginTop: 6,
-                  }}
-                >
-                  Ativas: {dados?.assinaturas_saas?.ativas ?? 0}
-                  {" | "}
-                  Pendentes: {dados?.assinaturas_saas?.pendentes ?? 0}
-                  {" | "}
-                  Bloqueadas: {dados?.assinaturas_saas?.bloqueadas ?? 0}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  border: "1px solid #e2e8f0",
-                  borderRadius: 12,
-                  padding: 16,
-                  background: "#f8fafc",
-                }}
-              >
-                <div style={{ color: "#64748b" }}>
-                  Pagamentos aprovados
-                </div>
-                <div
-                  style={{
-                    fontSize: 28,
-                    fontWeight: 700,
-                    marginTop: 6,
-                  }}
-                >
-                  {dados?.pagamentos_saas?.aprovados ?? 0}
-                </div>
-                <div
-                  style={{
-                    color: "#475569",
-                    fontSize: 13,
-                    marginTop: 6,
-                  }}
-                >
-                  Pendentes: {dados?.pagamentos_saas?.pendentes ?? 0}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  border: "1px solid #e2e8f0",
-                  borderRadius: 12,
-                  padding: 16,
-                  background: "#f8fafc",
-                }}
-              >
-                <div style={{ color: "#64748b" }}>
-                  Receita aprovada
-                </div>
-                <div
-                  style={{
-                    fontSize: 25,
-                    fontWeight: 700,
-                    marginTop: 6,
-                  }}
-                >
-                  {Number(
-                    dados?.pagamentos_saas?.receita_aprovada ?? 0
-                  ).toLocaleString("pt-BR", {
-                    style: "currency",
-                    currency: "BRL",
-                  })}
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-      </section>
-    </main>
-  );
+const areas=[
+ ["Barbearias","/admin-plataforma/barbearias"],["Planos SaaS","/admin-plataforma/planos"],
+ ["Assinaturas SaaS","/admin-plataforma/assinaturas"],["Pagamentos","/admin-plataforma/pagamentos"],
+ ["Financeiro","/admin-plataforma/financeiro"],["Parceiros","/admin-plataforma/parceiros"],
+ ["Auditoria","/admin-plataforma/auditoria"],["Mercado Pago","/admin-plataforma/mercado-pago"]
+];
+const num=v=>v===null?"—":v.toLocaleString("pt-BR");
+const brl=v=>v===null?"—":v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+function Metric({name,value,detail}){return <section className={S.card}><div className={S.sub}>{name}</div><div className={S.metric}>{value}</div><div className={S.sub}>{detail}</div></section>}
+function Bars({title,rows,note}){
+ const vals=rows.map(r=>r[1]); const max=Math.max(1,...vals.filter(v=>v!==null));
+ return <section className={S.card}><h2 className={S.title}>{title}</h2>
+ {rows.length?rows.map(([label,v,color])=><div key={label}><div className={S.barLabel}><span>{label}</span><strong>{num(v)}</strong></div>
+ {v!==null&&<div className={S.track} aria-hidden="true"><div className={S.fill} style={{background:color||"#2563eb",width:(v/max*100)+"%"}}/></div>}</div>):<p className={S.sub}>Sem dados disponíveis.</p>}
+ {note&&<p className={S.sub} style={{marginTop:14,marginBottom:0}}>{note}</p>}</section>
+}
+function DashboardGlobal(){
+ const [summary,setSummary]=useState(null),[list,setList]=useState(null),[state,setState]=useState({loading:true,summary:false,list:false}),[refresh,setRefresh]=useState(0);
+ useEffect(()=>{let live=true;setSummary(null);setList(null);setState({loading:true,summary:false,list:false});
+ Promise.allSettled([obterResumoPlataforma(),listarBarbearias()]).then(([a,b])=>{
+ if(!live)return;
+ const good=a.status==="fulfilled"&&a.value&&typeof a.value==="object"&&!Array.isArray(a.value);
+ const items=b.status==="fulfilled"?shopList(b.value):null;
+ if(good)setSummary(a.value);setList(items);setState({loading:false,summary:!good,list:items===null});
+ });return()=>{live=false};},[refresh]);
+ const b=summary?.barbearias, a=summary?.assinaturas_saas, p=summary?.pagamentos_saas, geo=byUF(list), total=count(b?.total);
+ const full=geo!==null&&total!==null&&geo.unique===total&&list.length===geo.unique;
+ const partialNote=geo?full?"Distribuição das barbearias cadastradas, incluindo inativas.":"Lista disponível: "+geo.unique+" barbearia(s). Cobertura total não confirmada.":"Dados geográficos indisponíveis.";
+ return <div className={S.shell}>
+ <header className={S.hero}><h1>Dashboard da plataforma</h1><p>Visão global do SaaS BarbSist • gestão, crescimento e relacionamento.</p></header>
+ <div className={S.actions}><button className={S.secondary} type="button" onClick={()=>setRefresh(n=>n+1)} disabled={state.loading}>Atualizar indicadores</button><Link className={S.secondary} href="/ajuda">Central de ajuda</Link>{state.loading&&<span role="status">Carregando dados...</span>}</div>
+ {state.summary&&<p role="alert" className={S.error}>Não foi possível consultar o resumo institucional. Tente atualizar.</p>}
+ {state.list&&<p role="alert" className={S.error}>Não foi possível consultar a lista de barbearias.</p>}
+ <div className={S.grid}>
+ <Metric name="Barbearias cadastradas" value={num(total)} detail={"Ativas: "+num(count(b?.ativas))}/>
+ <Metric name="Assinaturas SaaS ativas" value={num(count(a?.ativas))} detail={"Total de assinaturas: "+num(count(a?.total))}/>
+ <Metric name="Receita SaaS aprovada" value={brl(money(p?.receita_aprovada))} detail="Total informado pela API; não é receita mensal recorrente."/>
+ <Metric name="Pagamentos pendentes" value={num(count(p?.pendentes))} detail={"Aprovados: "+num(count(p?.aprovados))}/>
+ <Metric name="Estados identificados" value={num(geo?geo.states:null)} detail={partialNote}/>
+ </div>
+ <div className={S.two}>
+ <Bars title="Situação das barbearias" rows={[["Ativas",count(b?.ativas),"#15803d"],["Inativas",count(b?.inativas),"#94a3b8"]]}/>
+ <Bars title="Situação das assinaturas SaaS" rows={[["Ativas",count(a?.ativas),"#15803d"],["Pendentes",count(a?.pendentes),"#d97706"],["Bloqueadas",count(a?.bloqueadas),"#b91c1c"]]}/>
+ <Bars title="Pagamentos SaaS" rows={[["Aprovados",count(p?.aprovados),"#15803d"],["Pendentes",count(p?.pendentes),"#d97706"]]} note="Categorias disponíveis no resumo institucional."/>
+ <Bars title="Presença por estado (UF)" rows={geo?.rows||[]} note={partialNote}/>
+ </div>
+ <h2 className={S.title}>Gerenciar a plataforma</h2><div className={S.grid}>{areas.map(([label,href])=><Link key={href} href={href} className={S.card+" "+S.link}>{label} →</Link>)}</div>
+ <ComunicacaoInstitucional/>
+ </div>
+}
+export default function AdminPlataformaPage(){
+ const {usuario,carregando}=useAuth();
+ if(carregando||!usuario)return <p role="status">Verificando acesso...</p>;
+ if(String(usuario.perfil||"").toLowerCase()!=="superadmin")return <p role="alert">Acesso restrito ao Superadmin.</p>;
+ if(usuario.contexto_barbearia_id!=null)return <div className={S.shell}><h1 className={S.title}>Administração global</h1><p>Use “Voltar à Plataforma” para sair do contexto da barbearia e consultar os indicadores globais.</p></div>;
+ return <DashboardGlobal/>;
 }

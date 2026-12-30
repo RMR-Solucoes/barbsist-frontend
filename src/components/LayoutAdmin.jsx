@@ -37,6 +37,12 @@ export default function LayoutAdmin({ children }) {
     usuario?.contexto_barbearia_id != null;
 
   useEffect(() => {
+    if (usuario && superadminGlobal && pathname === "/dashboard") {
+      router.replace("/admin-plataforma");
+    }
+  }, [usuario, superadminGlobal, pathname, router]);
+
+  useEffect(() => {
     setMenuAberto(false);
   }, [pathname]);
 
@@ -284,6 +290,9 @@ export default function LayoutAdmin({ children }) {
               )}
             </>
           )}
+          <Link href="/ajuda" className={classesLink(styles.menuLink, "/ajuda")}>
+            ❔ Ajuda e suporte
+          </Link>
         </nav>
 
         <div className={styles.userArea}>
