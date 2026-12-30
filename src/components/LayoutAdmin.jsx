@@ -13,6 +13,7 @@ import AtalhosFinanceiros from "./AtalhosFinanceiros";
 import AtalhosSistema from "./AtalhosSistema";
 import AtalhosCadastros from "./AtalhosCadastros";
 import HeaderBarbearia from "./HeaderBarbearia";
+import {PrimeirosPassosAtalho} from "./PrimeirosPassosBarbsist";
 import styles from "./LayoutAdmin.module.css";
 
 export default function LayoutAdmin({ children }) {
@@ -347,6 +348,9 @@ export default function LayoutAdmin({ children }) {
         {!superadminGlobal && !ehBarbeiro && <AtalhosFinanceiros pathname={pathname} />}
         {!superadminGlobal && !ehBarbeiro && <AtalhosSistema pathname={pathname} />}
         {!superadminGlobal && !ehBarbeiro && <AtalhosCadastros pathname={pathname} />}
+        {usuario && perfilAtual === "admin" && !superadminGlobal && !superadminContextual && pathname === "/dashboard" && (
+          <PrimeirosPassosAtalho usuario={usuario}/>
+        )}
         {children}
         <footer className={styles.footer}>
           Desenvolvido por <strong>RMR Soluções de Sistemas</strong>
