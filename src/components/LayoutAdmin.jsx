@@ -38,7 +38,7 @@ export default function LayoutAdmin({ children }) {
 
   useEffect(() => {
     if (usuario && superadminGlobal && pathname === "/dashboard") {
-      router.replace("/admin-plataforma");
+      router.replace("/admin-plataforma/dashboard");
     }
   }, [usuario, superadminGlobal, pathname, router]);
 
@@ -153,14 +153,15 @@ export default function LayoutAdmin({ children }) {
         <nav aria-label="Menu administrativo">
           {superadminGlobal ? (
             <>
-              <Link
-                href="/admin-plataforma"
-                className={classesLink(
-                  styles.dashboardLink,
-                  "/admin-plataforma"
-                )}
-              >
-                Admin Plataforma
+              <Link href="/admin-plataforma/dashboard"
+                aria-current={pathname === "/admin-plataforma/dashboard" ? "page" : undefined}
+                className={`${styles.dashboardLink} ${pathname === "/admin-plataforma/dashboard" ? styles.active : ""}`}>
+                📊 Dashboard da plataforma
+              </Link>
+              <Link href="/admin-plataforma"
+                aria-current={pathname === "/admin-plataforma" ? "page" : undefined}
+                className={`${styles.dashboardLink} ${itemEstaAtivo("/admin-plataforma") && !itemEstaAtivo("/admin-plataforma/dashboard") ? styles.active : ""}`}>
+                🏢 Admin Plataforma
               </Link>
 
               <div className={styles.systemGroup}>
