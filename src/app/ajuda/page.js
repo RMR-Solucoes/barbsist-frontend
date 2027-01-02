@@ -8,6 +8,7 @@ import {numeroWhatsAppBrasil} from "@/utils/telefoneBrasil";
 import S from "@/components/PainelPlataforma.module.css";
 import {PrimeirosPassosGuia} from "@/components/PrimeirosPassosBarbsist";
 import {useBarbsistAcademy} from "@/utils/useBarbsistAcademy";
+import RotaDoCorteVideos from "@/components/RotaDoCorteVideos";
 
 const faq=[
  ["Primeiros passos","Como começo a usar o BarbSist?","Cadastre os dados da empresa, os profissionais, os serviços e os horários. Depois, confira a agenda e o link público em Configurações."],
@@ -214,6 +215,7 @@ export default function AjudaPage(){
  {team&&support.state==="ok"&&!support.number&&<p className={S.sub}>WhatsApp institucional ainda não cadastrado. Utilize o canal de contato.</p>}
  {team&&support.state==="error"&&<div><p className={S.sub}>Não foi possível consultar o WhatsApp. O canal de contato permanece disponível.</p><button type="button" className={S.secondary} onClick={()=>setRefresh(n=>n+1)}>Tentar novamente</button></div>}
  <p className={S.sub}>Nunca envie senha, código de recuperação, dados de cartão ou token de acesso.</p></section>
+ <RotaDoCorteVideos/>
  <GuiasCompactos usuario={usuario} autenticado={autenticado} academy={academy}/>
  <section className={S.card}><h2 className={S.title}>Perguntas frequentes</h2><div className={S.two}><label className={S.label}>Pesquisar dúvida<input className={S.field} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ex.: agendamento, senha, notificações"/></label><label className={S.label}>Assunto<select className={S.field} value={category} onChange={e=>setCategory(e.target.value)}>{cats.map(c=><option key={c}>{c}</option>)}</select></label></div>
  <p role="status" className={S.sub}>{matches.length} orientação(ões)</p>
